@@ -12,4 +12,9 @@
     <string name="reminders_empty_message">Reminders you create will appear here.</string>
     <string name="notes_empty_title">No notes yet</string>
     <string name="notes_empty_message">Notes you write will appear here.</string>
+
+    <string name="auth_prompt_setup_title">Set up pigy lock</string>
+    <string name="auth_prompt_setup_subtitle">Confirm it\'s you to protect your documents, reminders and notes</string>
+    <string name="auth_prompt_unlock_title">Unlock pigy</string>
+    <string name="auth_prompt_unlock_subtitle">Confirm it\'s you to continue</string>
 </resources>

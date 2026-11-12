@@ -8,6 +8,13 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.qzkasomaluo.pigyai.core.di.ApplicationScope
 import io.github.qzkasomaluo.pigyai.core.di.IoDispatcher
+import io.github.qzkasomaluo.pigyai.core.di.MainDispatcher
+import io.github.qzkasomaluo.pigyai.core.security.applock.MonotonicClock
+import io.github.qzkasomaluo.pigyai.core.security.applock.SystemMonotonicClock
+import io.github.qzkasomaluo.pigyai.core.security.auth.BiometricPromptAuthorizer
+import io.github.qzkasomaluo.pigyai.core.security.auth.DeviceSecurity
+import io.github.qzkasomaluo.pigyai.core.security.auth.KeyguardDeviceSecurity
+import io.github.qzkasomaluo.pigyai.core.security.auth.UserAuthorizer
 import io.github.qzkasomaluo.pigyai.core.security.keystore.AndroidKeystoreKeyEncryptionKey
 import io.github.qzkasomaluo.pigyai.core.security.keystore.KeyEncryptionKey
 import io.github.qzkasomaluo.pigyai.core.security.storage.VaultDirectoryWiper
@@ -49,4 +56,20 @@ object SecurityModule {
         ioDispatcher = ioDispatcher,
         scope = scope,
     )
+
+    @Provides
+    @Singleton
+    fun provideUserAuthorizer(
+        @ApplicationContext context: Context,
+        @MainDispatcher mainDispatcher: CoroutineDispatcher,
+    ): UserAuthorizer = BiometricPromptAuthorizer(context, mainDispatcher)
+
+    @Provides
+    @Singleton
+    fun provideDeviceSecurity(@ApplicationContext context: Context): DeviceSecurity =
+        KeyguardDeviceSecurity(context)
+
+    @Provides
+    @Singleton
+    fun provideMonotonicClock(): MonotonicClock = SystemMonotonicClock()
 }

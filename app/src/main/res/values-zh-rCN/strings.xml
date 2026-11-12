@@ -10,4 +10,9 @@
     <string name="reminders_empty_message">创建的提醒会显示在这里。</string>
     <string name="notes_empty_title">还没有记事</string>
     <string name="notes_empty_message">写下的记事会显示在这里。</string>
+
+    <string name="auth_prompt_setup_title">设置 pigy 应用锁</string>
+    <string name="auth_prompt_setup_subtitle">验证身份，保护你的文档、提醒和记事</string>
+    <string name="auth_prompt_unlock_title">解锁 pigy</string>
+    <string name="auth_prompt_unlock_subtitle">验证身份后继续</string>
 </resources>
