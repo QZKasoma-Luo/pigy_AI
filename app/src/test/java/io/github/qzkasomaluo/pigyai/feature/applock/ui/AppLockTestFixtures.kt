@@ -7,6 +7,7 @@ import io.github.qzkasomaluo.pigyai.core.security.testing.FakeUserAuthorizer
 import io.github.qzkasomaluo.pigyai.core.security.testing.InMemoryWrappedKeyStorage
 import io.github.qzkasomaluo.pigyai.core.security.testing.RecordingVaultDataWiper
 import io.github.qzkasomaluo.pigyai.core.security.vault.DefaultVault
+import io.github.qzkasomaluo.pigyai.core.security.vault.Vault
 import java.security.SecureRandom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,7 +25,18 @@ internal fun TestScope.newAppLock(
     storage: InMemoryWrappedKeyStorage = InMemoryWrappedKeyStorage(),
     wiper: RecordingVaultDataWiper = RecordingVaultDataWiper(),
     authorizer: FakeUserAuthorizer = FakeUserAuthorizer(),
-): AppLock {
+): AppLock = newAppLockHarness(kek, storage, wiper, authorizer).appLock
+
+/** The harness with the [Vault] exposed: tests simulate timeout locks with [Vault.lock] directly. */
+internal class AppLockHarness(val appLock: AppLock, val vault: Vault)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun TestScope.newAppLockHarness(
+    kek: FakeKeyEncryptionKey = FakeKeyEncryptionKey(),
+    storage: InMemoryWrappedKeyStorage = InMemoryWrappedKeyStorage(),
+    wiper: RecordingVaultDataWiper = RecordingVaultDataWiper(),
+    authorizer: FakeUserAuthorizer = FakeUserAuthorizer(),
+): AppLockHarness {
     val vault = DefaultVault(
         keyEncryptionKey = kek,
         storage = storage,
@@ -35,7 +47,7 @@ internal fun TestScope.newAppLock(
         // vault (initial read, teardown) must run when the scheduler advances.
         scope = CoroutineScope(StandardTestDispatcher(testScheduler)),
     )
-    return AppLock(vault, authorizer)
+    return AppLockHarness(AppLock(vault, authorizer), vault)
 }
 
 internal suspend fun AppLock.setUpSuccessfully(authorizer: FakeUserAuthorizer) {

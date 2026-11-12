@@ -23,18 +23,31 @@ class UnlockViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    /** An AppLock whose vault has a wrapped key but is locked, ready for unlock attempts. */
+    /**
+     * An AppLock whose vault has a wrapped key but is locked, ready for unlock attempts. The lock
+     * goes through the vault directly, like AutoLock's timeout lock does: no user-requested mark.
+     */
     private suspend fun TestScope.lockedAppLock(
         kek: FakeKeyEncryptionKey = FakeKeyEncryptionKey(),
         storage: InMemoryWrappedKeyStorage = InMemoryWrappedKeyStorage(),
         wiper: RecordingVaultDataWiper = RecordingVaultDataWiper(),
         authorizer: FakeUserAuthorizer = FakeUserAuthorizer(),
     ): AppLock {
-        val appLock = newAppLock(kek, storage, wiper, authorizer)
-        appLock.setUpSuccessfully(authorizer)
-        appLock.lock()
+        val harness = newAppLockHarness(kek, storage, wiper, authorizer)
+        harness.appLock.setUpSuccessfully(authorizer)
+        harness.vault.lock()
         testScheduler.advanceUntilIdle()
-        return appLock
+        return harness.appLock
+    }
+
+    /** An unlocked AppLock whose vault is still available for the test to lock itself. */
+    private suspend fun TestScope.unlockedHarness(
+        authorizer: FakeUserAuthorizer = FakeUserAuthorizer(),
+    ): AppLockHarness {
+        val harness = newAppLockHarness(authorizer = authorizer)
+        harness.appLock.setUpSuccessfully(authorizer)
+        testScheduler.advanceUntilIdle()
+        return harness
     }
 
     @Test
@@ -123,6 +136,46 @@ class UnlockViewModelTest {
 
         gate.complete(Unit)
         testScheduler.advanceUntilIdle()
+        assertTrue(appLock.state.value is VaultState.Unlocked)
+    }
+
+    @Test
+    fun onScreenShownAfterAUserRequestedLockDoesNotAuthorizeUntilTheButtonIsClicked() = runTest {
+        val authorizer = FakeUserAuthorizer()
+        val harness = unlockedHarness(authorizer)
+        harness.appLock.lock() // Lock now: marks the lock as user-requested
+        testScheduler.advanceUntilIdle()
+        val viewModel = UnlockViewModel(harness.appLock)
+        val callsBefore = authorizer.callCount
+
+        viewModel.onScreenShown()
+        testScheduler.advanceUntilIdle()
+
+        // No prompt yet: the user just locked the app themselves.
+        assertEquals(callsBefore, authorizer.callCount)
+        assertTrue(harness.vault.state.value is VaultState.Locked)
+
+        authorizer.enqueueAuthorizedWithReceivedCipher()
+        viewModel.onUnlockClicked()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(callsBefore + 1, authorizer.callCount)
+        assertTrue(harness.vault.state.value is VaultState.Unlocked)
+    }
+
+    @Test
+    fun onScreenShownAfterATimeoutLockStillAuthorizesAutomatically() = runTest {
+        val authorizer = FakeUserAuthorizer()
+        // lockedAppLock locks through the vault directly, like AutoLock does: no user mark.
+        val appLock = lockedAppLock(authorizer = authorizer)
+        val viewModel = UnlockViewModel(appLock)
+        val callsBefore = authorizer.callCount
+
+        authorizer.enqueueAuthorizedWithReceivedCipher()
+        viewModel.onScreenShown()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(callsBefore + 1, authorizer.callCount)
         assertTrue(appLock.state.value is VaultState.Unlocked)
     }
 }

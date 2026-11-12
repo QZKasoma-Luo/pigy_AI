@@ -361,6 +361,53 @@ class AppLockTest {
     }
 
     @Test
+    fun lockMarksTheLockAsUserRequestedAndTheMarkIsConsumedOnce() = runTest {
+        val kek = FakeKeyEncryptionKey()
+        val storage = InMemoryWrappedKeyStorage()
+        val wiper = RecordingVaultDataWiper()
+        val authorizer = FakeUserAuthorizer()
+        val appLock = setupUnlockedAppLock(kek, storage, wiper, authorizer)
+
+        assertFalse(appLock.consumeUserRequestedLock())
+
+        appLock.lock()
+        assertTrue(appLock.consumeUserRequestedLock())
+        assertFalse(appLock.consumeUserRequestedLock())
+    }
+
+    @Test
+    fun aSuccessfulUnlockClearsTheUserRequestedLockMark() = runTest {
+        val kek = FakeKeyEncryptionKey()
+        val storage = InMemoryWrappedKeyStorage()
+        val wiper = RecordingVaultDataWiper()
+        val authorizer = FakeUserAuthorizer()
+        val appLock = setupUnlockedAppLock(kek, storage, wiper, authorizer)
+
+        appLock.lock()
+        testScheduler.advanceUntilIdle()
+        authorizer.enqueueAuthorizedWithReceivedCipher()
+        assertEquals(AppLockResult.Success, appLock.unlock())
+
+        assertFalse(appLock.consumeUserRequestedLock())
+    }
+
+    @Test
+    fun aSuccessfulSetUpClearsTheUserRequestedLockMark() = runTest {
+        val kek = FakeKeyEncryptionKey()
+        val storage = InMemoryWrappedKeyStorage()
+        val authorizer = FakeUserAuthorizer()
+        val appLock = newAppLock(kek, storage, RecordingVaultDataWiper(), authorizer)
+
+        // Locking an uninitialized vault does not change its state, but the mark is still set.
+        appLock.lock()
+        assertTrue(appLock.consumeUserRequestedLock())
+        appLock.lock()
+        appLock.setUpSuccessfully(authorizer)
+
+        assertFalse(appLock.consumeUserRequestedLock())
+    }
+
+    @Test
     fun resetReturnsTrueWhenEverythingIsDeleted() = runTest {
         val kek = FakeKeyEncryptionKey()
         val storage = InMemoryWrappedKeyStorage()

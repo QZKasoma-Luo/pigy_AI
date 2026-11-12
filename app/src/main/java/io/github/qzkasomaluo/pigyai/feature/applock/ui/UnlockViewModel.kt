@@ -21,6 +21,10 @@ data class UnlockUiState(
  * Shows one verification per visit to the unlock screen: the automatic attempt happens only on
  * the first [onScreenShown]; after the user backs out, only the button starts a new attempt, so
  * the system prompt cannot pop up again by itself (e.g. on every resume).
+ *
+ * One exception: when the user locked the app themselves (Lock now), the first [onScreenShown]
+ * consumes that mark and skips the automatic attempt, so the screen does not answer "you just
+ * locked it" with an instant prompt. The button still unlocks.
  */
 @HiltViewModel
 class UnlockViewModel @Inject constructor(
@@ -35,6 +39,7 @@ class UnlockViewModel @Inject constructor(
     fun onScreenShown() {
         if (screenShown) return
         screenShown = true
+        if (appLock.consumeUserRequestedLock()) return
         unlock()
     }
 
