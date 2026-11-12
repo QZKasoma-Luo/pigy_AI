@@ -1,0 +1,7 @@
+# Every permission the merged manifest may request. The build fails on any difference
+# (see VerifyPermissionsTask in app/build.gradle.kts). One permission per line; text after # is a comment.
+# Adding a line here needs a stated reason in the same commit.
+
+# Declared by androidx.core for this app only (signature level). It protects the app's own
+# non-exported broadcast receivers and grants no access to anything outside the app.
+io.github.qzkasomaluo.pigyai.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

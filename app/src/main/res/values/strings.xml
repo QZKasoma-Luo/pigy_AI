@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">pigy</string>
+
+    <string name="tab_documents">Documents</string>
+    <string name="tab_reminders">Reminders</string>
+    <string name="tab_notes">Notes</string>
+</resources>

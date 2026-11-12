@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window theme only; all visible styling comes from the Compose theme. -->
+    <style name="Theme.Pigy" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <color name="ic_launcher_background">#1F6F5C</color>
+</resources>
