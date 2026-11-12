@@ -11,9 +11,17 @@ encrypted on the device. This file holds the conventions for every change. The r
 - Every dependency version lives in `gradle/libs.versions.toml`
 
 ## Layout
-- `app/src/main/java/io/github/qzkasomaluo/pigyai/core/`: shared models, repository interfaces, design system, utilities
+- `app/src/main/java/io/github/qzkasomaluo/pigyai/core/`: shared models, repository interfaces, design system, utilities, and the whole security core (`security/`, `settings/`, `appinfo/`, `di/`)
 - `app/src/main/java/io/github/qzkasomaluo/pigyai/feature/<feature>/`: one package per feature, split into `ui/` and `data/` as needed
-- Unit tests mirror the main tree under `app/src/test/java/`
+- Unit tests mirror the main tree under `app/src/test/java/`; instrumented tests under `app/src/androidTest/java/`
+
+## Security
+
+The vault, the key hierarchy and the app lock follow [docs/SECURITY_DESIGN.md](docs/SECURITY_DESIGN.md).
+Its "Rules for code" section is binding: key material lives in `SecretBytes` (or a `ByteArray`
+overwritten in `finally`), plaintext is written to disk only for an export the user asked for,
+anything opened with session keys is registered with the session, and a new primitive, parameter
+or key needs a line in that document in the same change.
 
 ## Code rules
 - UI state is an immutable `data class` or `sealed interface`. ViewModels expose `StateFlow`; screens collect it with `collectAsStateWithLifecycle()`.
@@ -27,3 +35,7 @@ encrypted on the device. This file holds the conventions for every change. The r
 ## Verify
 `./gradlew assembleDebug testDebugUnitTest lintDebug verifyDebugPermissions verifyReleasePermissions`
 must pass before anything is merged.
+
+Changes that touch the vault, the keys, the app lock or the settings screen also run, on a local
+emulator: `./gradlew connectedDebugAndroidTest`, then `bash scripts/e2e-applock.sh` and
+`bash scripts/e2e-settings.sh` (the emulator needs the screen lock PIN set to `1234`).

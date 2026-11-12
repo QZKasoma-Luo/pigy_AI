@@ -49,6 +49,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    // ProcessLifecycleOwner drives the app-lock timer (background/foreground).
+    implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
@@ -63,6 +65,19 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+
+    // Tink provides HKDF-SHA256 for key derivation and, later, the AES-256-GCM-HKDF
+    // streaming construction for file encryption (see docs/SECURITY_DESIGN.md).
+    implementation(libs.tink.android)
+
+    // SQLCipher encrypts the whole SQLite database. Its POM declares androidx.sqlite
+    // only as a runtime dependency, so the interface is added here for compile time
+    // (see docs/SECURITY_DESIGN.md).
+    implementation(libs.sqlcipher.android)
+    implementation(libs.androidx.sqlite)
+
+    // Plaintext, non-sensitive app-lock settings that must be readable while locked.
+    implementation(libs.androidx.datastore.preferences)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

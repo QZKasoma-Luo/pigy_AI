@@ -12,4 +12,52 @@
     <string name="reminders_empty_message">Reminders you create will appear here.</string>
     <string name="notes_empty_title">No notes yet</string>
     <string name="notes_empty_message">Notes you write will appear here.</string>
+
+    <string name="auth_prompt_setup_title">Set up pigy lock</string>
+    <string name="auth_prompt_setup_subtitle">Confirm it\'s you to protect your documents, reminders and notes</string>
+    <string name="auth_prompt_unlock_title">Unlock pigy</string>
+    <string name="auth_prompt_unlock_subtitle">Confirm it\'s you to continue</string>
+
+    <string name="onboarding_title">Protect your data</string>
+    <string name="onboarding_message">pigy encrypts everything it stores on this device. You open it with your fingerprint or screen lock.</string>
+    <string name="onboarding_set_up">Set up lock</string>
+    <string name="onboarding_no_screen_lock_title">Set a screen lock first</string>
+    <string name="onboarding_no_screen_lock_message">pigy relies on this device\'s screen lock to protect your data. Add a PIN, pattern, password or fingerprint, then come back.</string>
+    <string name="onboarding_open_settings">Open settings</string>
+
+    <string name="unlock_title">pigy is locked</string>
+    <string name="unlock_action">Unlock</string>
+    <string name="applock_error_generic">Something went wrong. Try again.</string>
+
+    <string name="invalidated_title">Your data can no longer be unlocked</string>
+    <string name="invalidated_message">The screen lock on this device was removed or reset. That permanently destroyed the key protecting your data, and it cannot be recovered. To keep using pigy, erase the locked data and start again.</string>
+    <string name="invalidated_erase">Erase and start over</string>
+    <string name="invalidated_confirm_title">Erase all data?</string>
+    <string name="invalidated_confirm_message">Every document, reminder and note stored in pigy on this device will be deleted.</string>
+    <string name="invalidated_confirm_erase">Erase</string>
+    <string name="invalidated_confirm_cancel">Cancel</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_open">Open settings</string>
+    <string name="navigate_back">Back</string>
+
+    <string name="settings_section_security">Security</string>
+    <string name="settings_auto_lock">Auto-lock</string>
+    <string name="settings_auto_lock_summary">How long pigy stays unlocked after you leave it.</string>
+    <string name="settings_auto_lock_immediately">Immediately</string>
+    <string name="settings_auto_lock_30_seconds">After 30 seconds</string>
+    <string name="settings_auto_lock_1_minute">After 1 minute</string>
+    <string name="settings_auto_lock_5_minutes">After 5 minutes</string>
+    <string name="settings_screenshot_protection">Screenshot protection</string>
+    <string name="settings_screenshot_protection_summary">Blocks screenshots and hides pigy in the recent apps view. Turn it off to cast or record the screen.</string>
+    <string name="settings_lock_now">Lock now</string>
+
+    <string name="settings_section_about">About</string>
+    <string name="settings_key_protection">Key protection</string>
+    <string name="settings_key_protection_summary">Where the key that protects your data is kept.</string>
+    <string name="settings_key_protection_strongbox">StrongBox (dedicated secure chip)</string>
+    <string name="settings_key_protection_tee">Trusted execution environment</string>
+    <string name="settings_key_protection_software">Software only</string>
+    <string name="settings_key_protection_unknown">Unknown</string>
+    <string name="settings_version">Version</string>
 </resources>

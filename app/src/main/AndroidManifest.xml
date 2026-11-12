@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- No permissions yet. Each one is added together with the feature that needs it
-         and must also be listed in app/permissions-allowlist.txt. -->
+    <!-- Needed for the system prompt (biometric or device credential) that authorises one use
+         of the vault key. Normal level, granted at install time. It is the biometric entry of
+         the four-permission target list under "minimum permissions" in docs/PLAN.md, and must
+         stay listed in app/permissions-allowlist.txt. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <application
         android:name=".PigyApplication"
