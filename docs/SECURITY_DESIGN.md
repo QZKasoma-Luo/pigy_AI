@@ -162,10 +162,11 @@ stateDiagram-v2
   mark is consumed by the first visit of the unlock screen.
 - **Auto-lock.** A timer starts when the app leaves the foreground: immediately, 30 seconds,
   1 minute (default) or 5 minutes. The elapsed time is checked again on return, in case the process
-  was frozen and the timer could not run. Only a backgrounding while the vault is unlocked is
-  timed: the system verification screen can cover the app without delivering `ON_STOP` (on the
-  emulator it is a system overlay; on some devices it is a full activity — to be confirmed on real
-  hardware), and timing that pause would re-lock the vault the instant the verification finishes.
+  was frozen and the timer could not run. Only a backgrounding that starts while the vault is
+  unlocked is timed. On some devices the system verification screen is a full activity that stops
+  the app; with an immediate timeout, timing that pause would lock the vault again the moment the
+  verification finishes. On the emulator the screen is an overlay and the app is not stopped; the
+  behaviour on real hardware is still to be confirmed.
 - **Reset.** Close the session, delete the wrapped key, the KEK and the vault directory.
 
 ## Rules for code
@@ -180,22 +181,27 @@ stateDiagram-v2
 
 - **Unit tests (JVM, in CI):** key derivation against the RFC 5869 vectors; wrapped-key format;
   vault state machine with a software stand-in for the Keystore; file encryption round trip, tamper,
-  truncation, wrong key and wrong name; key-byte wiping; the lock screens' ViewModels. 154 tests
-  at the time of writing.
+  truncation, wrong key and wrong name; key wiping on lock; the app lock and the auto-lock timer;
+  the ViewModels of the lock and settings screens.
 - **Instrumented tests (emulator, run locally):** the Keystore key refuses to work without user
-  authentication — `Cipher.doFinal` throws `javax.crypto.IllegalBlockSizeException` with an
-  `android.security.KeyStoreException` cause; a SQLCipher database cannot be opened with another
-  key (`net.zetetic.database.sqlcipher.SQLiteNotADatabaseException` at `open()`) and its file,
-  `-wal`, `-shm` and `-journal` contain no plaintext marker; the key's `protection()` is Software
-  on the emulator (no TEE/StrongBox); removing the screen lock invalidates the key. 9 tests.
-- **Walkthrough scripts (emulator, run locally):** `scripts/e2e-applock.sh` (13 steps) drives
-  setup, lock on timeout, unlock, restart, rotation and the reset path after the screen lock is
-  removed; `scripts/e2e-settings.sh` (10 steps) drives the settings screen: gear entry, key
-  protection display, the auto-lock choices, `FLAG_SECURE` toggling, Lock now without an automatic
-  prompt, and persistence across a restart. Both end with a logcat crash check.
-- **Manually verified:** enrolling a second fingerprint does not invalidate the vault; after a
-  lock the app returns to the Documents tab because the back stack is cleared (an accepted
-  trade-off). The value of `protection()` on real hardware is to be confirmed on the S25 Edge.
+  authentication (`Cipher.doFinal` throws `javax.crypto.IllegalBlockSizeException` caused by
+  `android.security.KeyStoreException`); the key cannot be created on a device without a screen
+  lock; a SQLCipher database cannot be opened with another key
+  (`net.zetetic.database.sqlcipher.SQLiteNotADatabaseException` at `open()`), and its file, `-wal`,
+  `-shm` and `-journal` contain no plaintext; a driver refuses to open anything after its session
+  closed.
+- **Walkthrough scripts (emulator, run locally):** `scripts/e2e-applock.sh` drives setup, lock on
+  timeout, unlock, restart, a cancelled verification, rotation, and the invalidated and reset path
+  after the screen lock is removed. `scripts/e2e-settings.sh` drives the settings screen: the
+  auto-lock choices, `FLAG_SECURE` toggling, Lock now without an automatic prompt, and persistence
+  across a restart. Both end with a check for crashes in logcat.
+- **Checked by hand on the emulator:** enrolling a second fingerprint does not invalidate the vault.
+- **Still to be confirmed on real hardware (Samsung S25 Edge):** the value of `protection()`, which
+  is Software on the emulator because it has no secure hardware; and whether the system
+  verification screen stops the app (see Auto-lock above).
+
+Known trade-off: after a lock the app returns to the Documents tab, because the back stack was
+cleared.
 
 ## Code map
 

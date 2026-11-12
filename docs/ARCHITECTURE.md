@@ -59,17 +59,13 @@ guarded by `vaultState is VaultState.Unlocked`.
 ```mermaid
 flowchart TD
     L["Loading"] --> O["Onboarding (Uninitialized)"]
-    O --> S["Session (Unlocked)"]
-    S --> U["Unlock (Locked)"]
-    U --> S
-    S --> U
-    O --> S
-    S --> I["Invalidated"]
-    U --> I
-    I --> O
-    U --> O
-    L --> U
-    L --> I
+    L --> U["Unlock (Locked)"]
+    L --> I["Invalidated"]
+    O -- "setup" --> S["Session (Unlocked)"]
+    U -- "unlock" --> S
+    S -- "lock" --> U
+    U -- "key gone or wrapped key corrupt" --> I
+    I -- "reset" --> O
 ```
 
 This structure buys one property: when the vault locks, the session destination is popped, so
