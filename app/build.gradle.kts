@@ -64,6 +64,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
+    // Tink provides HKDF-SHA256 for key derivation and, later, the AES-256-GCM-HKDF
+    // streaming construction for file encryption (see docs/SECURITY_DESIGN.md).
+    implementation(libs.tink.android)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 
