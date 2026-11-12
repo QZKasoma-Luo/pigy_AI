@@ -2,8 +2,9 @@
 
 How pigy protects what the user stores in it, what it defends against, and what it does not.
 
-This is the design of record for milestone M1 (key hierarchy, vault, app lock). Parts that arrive
-with later milestones are marked *(planned)*. The roadmap is in [PLAN.md](PLAN.md).
+This is the design of record for milestone M1 (key hierarchy, vault, app lock, settings screen),
+which is implemented and verified. Parts that arrive with later milestones (M3, M4) are marked
+*(planned)*. The roadmap is in [PLAN.md](PLAN.md).
 
 ## Goals
 
@@ -24,7 +25,7 @@ with later milestones are marked *(planned)*. The roadmap is in [PLAN.md](PLAN.m
 
 | Adversary | Defence |
 |---|---|
-| Someone holding the unlocked phone who does not know the screen-lock credential and has no enrolled fingerprint (a borrowed phone, a phone left on a desk) | Opening the vault needs a Keystore operation that the system authorises only after a Class 3 biometric or the device credential. The app locks itself after a period in the background. Screenshots and the recents preview are blocked by default (`FLAG_SECURE`). |
+| Someone holding the unlocked phone who does not know the screen-lock credential and has no enrolled fingerprint (a borrowed phone, a phone left on a desk) | Opening the vault needs a Keystore operation that the system authorises only after a Class 3 biometric or the device credential. The app locks itself after a period in the background. Screenshots and the recents preview are blocked by default (`FLAG_SECURE`); the user can turn this off in settings for casting or recording. |
 | Someone who steals or finds the phone while it is locked or switched off | Android's file-based encryption comes first. On top of it the vault key stays wrapped by a hardware-held key, and credential guesses are rate-limited by the secure hardware. |
 | Someone who obtains a copy of the app's files (cloud backup, device-to-device transfer, `adb backup`, a disk image) | Backup and transfer are switched off. The database and every stored file are ciphertext, and the key that unwraps them cannot leave the secure hardware of the original device. |
 | Another app on the same device, without root | The app sandbox; no exported component except the launcher activity; nothing written to shared storage; no network permission. *(planned, M4)* Notifications show no content on the lock screen. *(planned, M3)* A PDF leaves the app only through an explicit share with a one-time URI grant. |
@@ -153,10 +154,18 @@ stateDiagram-v2
   everything opened with them (the database, the file store).
 - **Lock.** Close what the session owns in reverse order of creation, then overwrite the keys. In the
   UI the content destination is popped from the back stack, which clears its ViewModels and the
-  decrypted state they hold.
+  decrypted state they hold. The state flips to Locked before `lock()` returns; the teardown runs
+  afterwards on the IO dispatcher.
+- **Manual lock.** The settings screen has a Lock now action. It marks the lock as user-requested
+  before locking, so the unlock screen that appears does not answer it with an automatic system
+  prompt; the user presses Unlock themselves. A successful setup or unlock clears the mark, and the
+  mark is consumed by the first visit of the unlock screen.
 - **Auto-lock.** A timer starts when the app leaves the foreground: immediately, 30 seconds,
   1 minute (default) or 5 minutes. The elapsed time is checked again on return, in case the process
-  was frozen and the timer could not run.
+  was frozen and the timer could not run. Only a backgrounding while the vault is unlocked is
+  timed: the system verification screen can cover the app without delivering `ON_STOP` (on the
+  emulator it is a system overlay; on some devices it is a full activity — to be confirmed on real
+  hardware), and timing that pause would re-lock the vault the instant the verification finishes.
 - **Reset.** Close the session, delete the wrapped key, the KEK and the vault directory.
 
 ## Rules for code
@@ -171,8 +180,42 @@ stateDiagram-v2
 
 - **Unit tests (JVM, in CI):** key derivation against the RFC 5869 vectors; wrapped-key format;
   vault state machine with a software stand-in for the Keystore; file encryption round trip, tamper,
-  truncation, wrong key and wrong name.
+  truncation, wrong key and wrong name; key-byte wiping; the lock screens' ViewModels. 154 tests
+  at the time of writing.
 - **Instrumented tests (emulator, run locally):** the Keystore key refuses to work without user
-  authentication; a SQLCipher database cannot be opened with another key and contains no plaintext.
-- **Walkthrough script (emulator, run locally):** setup, lock on timeout, unlock, restart, and the
-  reset path after the screen lock is removed.
+  authentication — `Cipher.doFinal` throws `javax.crypto.IllegalBlockSizeException` with an
+  `android.security.KeyStoreException` cause; a SQLCipher database cannot be opened with another
+  key (`net.zetetic.database.sqlcipher.SQLiteNotADatabaseException` at `open()`) and its file,
+  `-wal`, `-shm` and `-journal` contain no plaintext marker; the key's `protection()` is Software
+  on the emulator (no TEE/StrongBox); removing the screen lock invalidates the key. 9 tests.
+- **Walkthrough scripts (emulator, run locally):** `scripts/e2e-applock.sh` (13 steps) drives
+  setup, lock on timeout, unlock, restart, rotation and the reset path after the screen lock is
+  removed; `scripts/e2e-settings.sh` (10 steps) drives the settings screen: gear entry, key
+  protection display, the auto-lock choices, `FLAG_SECURE` toggling, Lock now without an automatic
+  prompt, and persistence across a restart. Both end with a logcat crash check.
+- **Manually verified:** enrolling a second fingerprint does not invalidate the vault; after a
+  lock the app returns to the Documents tab because the back stack is cleared (an accepted
+  trade-off). The value of `protection()` on real hardware is to be confirmed on the S25 Edge.
+
+## Code map
+
+| Concept in this document | Code |
+|---|---|
+| Key-encryption key | `core/security/keystore/AndroidKeystoreKeyEncryptionKey.kt` |
+| Key hierarchy and state machine | `core/security/vault/DefaultVault.kt`, `VaultState.kt`, `VaultSession.kt` |
+| Master key wrapping format | `core/security/crypto/WrappedKeyEnvelope.kt` |
+| Key derivation (HKDF) | `core/security/crypto/KeyDerivation.kt`, `KeyPurpose.kt` |
+| Key bytes in memory | `core/security/crypto/SecretBytes.kt` |
+| Database encryption | `core/security/storage/SessionDatabaseDriver.kt`, `SqlCipherKey.kt` |
+| File encryption | `core/security/storage/EncryptedFileStore.kt` |
+| Vault directory layout and reset | `core/security/storage/VaultPaths.kt`, `VaultDirectoryWiper.kt` |
+| System verification prompt | `core/security/auth/BiometricPromptAuthorizer.kt` |
+| Lock orchestration | `core/security/applock/AppLock.kt` |
+| Auto-lock timer | `core/security/applock/AutoLock.kt`, `MonotonicClock.kt` |
+| Gate navigation and session scope | `ui/PigyRoot.kt`, `core/navigation/GateRoutes.kt` |
+| `FLAG_SECURE` toggling | `MainActivity.kt` |
+| App-lock settings storage | `core/settings/DataStoreSettingsRepository.kt`, `SecuritySettings.kt` |
+| Settings screen | `feature/settings/ui/SettingsScreen.kt`, `SettingsViewModel.kt` |
+| App-lock screens | `feature/applock/ui/` |
+| Instrumented tests | `app/src/androidTest/java/io/github/qzkasomaluo/pigyai/core/security/` |
+| Walkthrough scripts | `scripts/e2e-applock.sh`, `scripts/e2e-settings.sh` |

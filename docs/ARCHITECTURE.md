@@ -5,7 +5,8 @@ Kept short and current. It describes what exists today; planned work is in [PLAN
 ## App
 
 pigy is a single-module, single-Activity Android app for scanning documents to PDF, reminders and
-notes. It has no backend: all data stays on the device.
+notes. It has no backend: all data stays on the device. Everything the user stores is encrypted;
+see [SECURITY_DESIGN.md](SECURITY_DESIGN.md).
 
 ## Layers
 
@@ -26,14 +27,55 @@ Base package: `io.github.qzkasomaluo.pigyai`
 
 | Package | Owns | Depends on |
 |---|---|---|
-| `ui/` | App shell: bottom bar and navigation graph | `core/`, `feature/*` |
-| `core/navigation/` | Route keys and the list of top-level tabs | nothing app-specific |
+| `ui/` | App shell: bottom bar, session navigation graph, root gate | `core/`, `feature/*` |
+| `core/navigation/` | Route keys, the list of top-level tabs, gate routes | nothing app-specific |
 | `core/designsystem/` | Compose theme | nothing app-specific |
+| `core/di/` | Qualifiers and dispatchers shared by every module | coroutines |
+| `core/appinfo/` | Installed-app facts (version name) | Android framework |
+| `core/settings/` | Plaintext, non-sensitive app-lock settings (DataStore) | DataStore |
+| `core/security/keystore/` | The hardware-held key-encryption key | Android Keystore |
+| `core/security/crypto/` | Key derivation, secret byte buffers, wrapped-key format | Tink, JCE |
+| `core/security/storage/` | SQLCipher driver and encrypted file store | SQLCipher, Tink |
+| `core/security/vault/` | The vault state machine and sessions | `core/security/*` |
+| `core/security/applock/` | Lock orchestration and the auto-lock timer | `core/security/*`, `core/settings` |
+| `core/security/auth/` | The system verification prompt | Android framework |
+| `core/security/di/` | Security Hilt bindings | `core/security/*` |
+| `feature/applock/` | Onboarding, unlock and invalidated screens | `core/security/*`, `core/settings` |
+| `feature/settings/` | The settings screen | `core/settings`, `core/security/*` |
 | `feature/documents/` | Scanned documents (placeholder until M3) | `core/` |
 | `feature/reminders/` | Reminders (placeholder until M4) | `core/` |
 | `feature/notes/` | Notes (placeholder until M2) | `core/` |
 
 Features never depend on each other; anything shared moves to `core/`.
+
+## Gate navigation and the session
+
+The root `NavHost` (`ui/PigyRoot.kt`) has one destination per vault state. A `LaunchedEffect`
+keeps the graph in sync: whenever the vault state changes, the graph navigates to the matching
+gate route and pops everything else. Content lives only inside the `SessionRoute` destination,
+which composes the shell (`ui/PigyApp.kt` with the bottom bar and its own `NavHost`) and is
+guarded by `vaultState is VaultState.Unlocked`.
+
+```mermaid
+flowchart TD
+    L["Loading"] --> O["Onboarding (Uninitialized)"]
+    O --> S["Session (Unlocked)"]
+    S --> U["Unlock (Locked)"]
+    U --> S
+    S --> U
+    O --> S
+    S --> I["Invalidated"]
+    U --> I
+    I --> O
+    U --> O
+    L --> U
+    L --> I
+```
+
+This structure buys one property: when the vault locks, the session destination is popped, so
+every ViewModel and decrypted state inside it is cleared; content cannot draw while locked. The
+settings screen is a destination of the session's own graph, so it is inside the session and
+vanishes with it. The bottom bar shows only on the three top-level tabs.
 
 ## Build and verification
 
@@ -43,6 +85,8 @@ Features never depend on each other; anything shared moves to `core/`.
   `app/permissions-allowlist.txt`, so a library cannot add a permission unnoticed.
 - CI (`.github/workflows/ci.yml`) runs build, unit tests, lint and the permission check on every
   push, with read-only repository access and actions pinned to commits.
+- Instrumented tests and the two walkthrough scripts (`scripts/e2e-applock.sh`,
+  `scripts/e2e-settings.sh`) run locally on the emulator; see [CLAUDE.md](CLAUDE.md).
 
 ## Decisions
 
@@ -64,3 +108,18 @@ Features never depend on each other; anything shared moves to `core/`.
   plaintext files in the app's cache directory, so M3 must encrypt them on import and delete the
   originals. The manifest rules are applied when the scanner lands in M3. Details:
   [explainers/00-project-foundation.md](explainers/00-project-foundation.md).
+- 2026-11-12: **Two-layer keys (envelope encryption).** A hardware-held key that requires user
+  verification for every use wraps a random master key; the database and file keys are derived from
+  the master key. Rationale: a Keystore key cannot encrypt a database page by page, and one
+  authorised operation per unlock keeps the user out of the loop afterwards.
+- 2026-11-12: **The platform `BiometricPrompt`, not AndroidX Biometric.** With minSdk 30 none of
+  the AndroidX compatibility code applies; the stable AndroidX release also requires a
+  `FragmentActivity` and adds the deprecated `USE_FINGERPRINT` permission.
+- 2026-11-12: **SQLCipher through the `SQLiteDriver` API.** Room 3 only supports `SQLiteDriver`,
+  and SQLCipher 4.20 ships one; the raw-key form skips the passphrase KDF for an already-random
+  derived key.
+- 2026-11-12: **Synchronous lock.** `Vault.lock()` flips the state before it returns and tears the
+  session down afterwards on the IO dispatcher, so content can never draw for one frame while the
+  vault is locked.
+- 2026-11-12: **The session is a navigation scope.** Content lives inside one `SessionRoute`
+  destination; locking pops it, which clears the decrypted ViewModels along with the keys.
