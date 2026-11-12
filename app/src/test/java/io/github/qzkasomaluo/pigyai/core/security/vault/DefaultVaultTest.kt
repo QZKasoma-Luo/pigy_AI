@@ -9,8 +9,10 @@ import io.github.qzkasomaluo.pigyai.core.security.testing.RecordingVaultDataWipe
 import java.nio.charset.StandardCharsets
 import java.security.SecureRandom
 import javax.crypto.Cipher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -96,6 +98,29 @@ class DefaultVaultTest {
         assertEquals(VaultState.Invalidated, vault.state.value)
     }
 
+    @Test
+    fun initialLockedStateWhenTheStorageReadFails() = runTest {
+        val kek = FakeKeyEncryptionKey()
+        kek.create()
+        val storage = InMemoryWrappedKeyStorage()
+        storage.failNextRead = true
+        val vault = newVault(kek, storage, RecordingVaultDataWiper())
+        testScheduler.advanceUntilIdle()
+        assertEquals(VaultState.Locked, vault.state.value)
+    }
+
+    @Test
+    fun initialLockedStateWhenKeyExistenceCheckFails() = runTest {
+        val kek = FakeKeyEncryptionKey()
+        kek.create()
+        val storage = InMemoryWrappedKeyStorage()
+        storage.write(WrappedKeyEnvelope(ByteArray(12), ByteArray(48)).encode())
+        kek.failNextExists = true
+        val vault = newVault(kek, storage, RecordingVaultDataWiper())
+        testScheduler.advanceUntilIdle()
+        assertEquals(VaultState.Locked, vault.state.value)
+    }
+
     // ---- Setup ------------------------------------------------------------
 
     @Test
@@ -131,6 +156,34 @@ class DefaultVaultTest {
         assertEquals(VaultState.Uninitialized, vault.state.value)
         assertNull(storage.read())
         assertFalse(kek.exists())
+    }
+
+    @Test
+    fun cleanupStillDeletesTheKeyWhenStorageDeleteFails() = runTest {
+        val kek = FakeKeyEncryptionKey()
+        val storage = InMemoryWrappedKeyStorage()
+        val vault = newVault(kek, storage, RecordingVaultDataWiper())
+        val cipher = vault.beginSetup()
+        assertTrue(kek.exists())
+        storage.failNextWrite = true
+        storage.failNextDelete = true
+        assertThrowsSuspend(VaultOperationException::class.java) { vault.completeSetup(cipher) }
+        assertEquals(VaultState.Uninitialized, vault.state.value)
+        assertFalse(kek.exists()) // keyEncryptionKey.delete() ran despite the storage.delete() failure
+    }
+
+    @Test
+    fun cancelledCallerDuringCompleteSetupStillFinishesTheSetup() = runTest {
+        val kek = FakeKeyEncryptionKey()
+        val storage = InMemoryWrappedKeyStorage()
+        val vault = newVault(kek, storage, RecordingVaultDataWiper())
+        val cipher = vault.beginSetup()
+        val setup = async { vault.completeSetup(cipher) }
+        storage.beforeWrite = { setup.cancel() }
+        assertThrowsSuspend(CancellationException::class.java) { setup.await() }
+        // The operation ran to completion despite the cancellation.
+        assertTrue(vault.state.value is VaultState.Unlocked)
+        assertEquals(66, storage.read()!!.size)
     }
 
     // ---- Lock and unlock --------------------------------------------------
@@ -245,6 +298,42 @@ class DefaultVaultTest {
         val cipher = vault.beginUnlock()
         assertThrowsSuspend(VaultInvalidatedException::class.java) { vault.completeUnlock(cipher) }
         assertEquals(VaultState.Invalidated, vault.state.value)
+    }
+
+    @Test
+    fun readFailureDuringUnlockKeepsTheVaultLocked() = runTest {
+        val kek = FakeKeyEncryptionKey()
+        val storage = InMemoryWrappedKeyStorage()
+        val vault = newVault(kek, storage, RecordingVaultDataWiper())
+        vault.setup()
+        vault.lock()
+        testScheduler.advanceUntilIdle()
+
+        storage.failNextRead = true
+        assertThrowsSuspend(VaultOperationException::class.java) { vault.beginUnlock() }
+        assertEquals(VaultState.Locked, vault.state.value)
+
+        // Once the storage works again, the same envelope unlocks normally.
+        vault.completeUnlock(vault.beginUnlock())
+        assertTrue(vault.state.value is VaultState.Unlocked)
+    }
+
+    @Test
+    fun cancellationDuringReadKeepsTheVaultLocked() = runTest {
+        val kek = FakeKeyEncryptionKey()
+        val storage = InMemoryWrappedKeyStorage()
+        val vault = newVault(kek, storage, RecordingVaultDataWiper())
+        vault.setup()
+        vault.lock()
+        testScheduler.advanceUntilIdle()
+
+        storage.beforeRead = { throw CancellationException("cancelled while reading the envelope") }
+        assertThrowsSuspend(VaultOperationException::class.java) { vault.beginUnlock() }
+        assertEquals(VaultState.Locked, vault.state.value)
+
+        storage.beforeRead = null
+        vault.completeUnlock(vault.beginUnlock())
+        assertTrue(vault.state.value is VaultState.Unlocked)
     }
 
     @Test
@@ -395,6 +484,21 @@ class DefaultVaultTest {
         assertEquals(VaultState.Uninitialized, vault.state.value)
         assertNull(storage.read())
         assertFalse(kek.exists())
+    }
+
+    @Test
+    fun resetStillWipesTheRestWhenTheKeyDeletionFails() = runTest {
+        val kek = FakeKeyEncryptionKey()
+        val storage = InMemoryWrappedKeyStorage()
+        val wiper = RecordingVaultDataWiper()
+        val vault = newVault(kek, storage, wiper)
+        vault.setup()
+        kek.failNextDelete = true
+
+        assertThrowsSuspend(VaultOperationException::class.java) { vault.reset() }
+        assertEquals(VaultState.Uninitialized, vault.state.value)
+        assertNull(storage.read()) // storage.delete() ran
+        assertEquals(1, wiper.wipeCount) // dataWiper.wipe() ran
     }
 
     // ---- Helpers ----------------------------------------------------------

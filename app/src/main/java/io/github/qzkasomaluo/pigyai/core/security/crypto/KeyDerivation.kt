@@ -17,15 +17,14 @@ object KeyDerivation {
      *
      * [master] is neither modified nor destroyed; every intermediate array is zeroed.
      */
-    fun derive(master: SecretBytes, purpose: KeyPurpose): SecretBytes {
-        var result: SecretBytes? = null
-        master.use { masterBytes ->
-            val info = purpose.label.toByteArray(StandardCharsets.US_ASCII)
-            val derived = hkdfSha256(masterBytes, ByteArray(0), info, KEY_SIZE_BYTES)
-            result = SecretBytes(derived)
+    fun derive(master: SecretBytes, purpose: KeyPurpose): SecretBytes = master.use { masterBytes ->
+        val info = purpose.label.toByteArray(StandardCharsets.US_ASCII)
+        val derived = hkdfSha256(masterBytes, ByteArray(0), info, KEY_SIZE_BYTES)
+        try {
+            SecretBytes(derived)
+        } finally {
             derived.fill(0)
         }
-        return checkNotNull(result)
     }
 
     /** Plain HKDF-SHA256, exposed for the RFC test vectors. */

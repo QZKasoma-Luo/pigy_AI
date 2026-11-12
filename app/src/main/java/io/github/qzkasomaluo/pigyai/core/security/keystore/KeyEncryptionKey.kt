@@ -5,8 +5,6 @@ import javax.crypto.Cipher
 /**
  * The hardware-held key that wraps the master key. On a device every cipher it returns
  * must be authorised by the user before it will work.
- *
- * This card defines the contract only; the Android Keystore implementation arrives in M1-B.
  */
 interface KeyEncryptionKey {
     fun exists(): Boolean

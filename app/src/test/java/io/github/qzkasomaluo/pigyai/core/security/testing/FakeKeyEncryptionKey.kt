@@ -12,8 +12,8 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * Software stand-in for the Android Keystore: an AES-256-GCM key in the JCE.
- * Can simulate a device without a secure screen lock ([noSecureLock]) and a permanently
- * invalidated key ([invalidate]).
+ * Can simulate a device without a secure screen lock ([noSecureLock]), a permanently invalidated
+ * key ([invalidate]) and lookup or deletion failures.
  */
 class FakeKeyEncryptionKey(
     private val random: SecureRandom = SecureRandom(),
@@ -22,12 +22,24 @@ class FakeKeyEncryptionKey(
     /** When true, [create] fails as if the device has no secure screen lock. */
     var noSecureLock = false
 
+    /** When true, the next [exists] fails. */
+    var failNextExists = false
+
+    /** When true, the next [delete] fails. */
+    var failNextDelete = false
+
     private var key: SecretKey? = null
     private var invalidated = false
 
-    override fun exists(): Boolean = key != null
+    override fun exists(): Boolean {
+        if (failNextExists) {
+            failNextExists = false
+            throw IllegalStateException("Injected exists failure")
+        }
+        return key != null
+    }
 
-    /** Simulates permanent invalidation, e.g. after a new biometric enrollment. */
+    /** Simulates permanent invalidation, e.g. when the secure screen lock is removed. */
     fun invalidate() {
         invalidated = true
     }
@@ -45,6 +57,10 @@ class FakeKeyEncryptionKey(
     }
 
     override fun delete() {
+        if (failNextDelete) {
+            failNextDelete = false
+            throw IllegalStateException("Injected delete failure")
+        }
         key = null
         invalidated = false
     }
