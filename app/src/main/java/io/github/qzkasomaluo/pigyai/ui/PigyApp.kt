@@ -75,15 +75,11 @@ fun PigyApp(modifier: Modifier = Modifier) {
             // The shell applies the system-bar insets once; screens must not apply them again.
             modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
         ) {
-            composable<DocumentsRoute> {
-                DocumentsScreen(onOpenSettings = { navController.navigate(SettingsRoute) })
-            }
-            composable<RemindersRoute> {
-                RemindersScreen(onOpenSettings = { navController.navigate(SettingsRoute) })
-            }
-            composable<NotesRoute> {
-                NotesScreen(onOpenSettings = { navController.navigate(SettingsRoute) })
-            }
+            // launchSingleTop: a double tap on the gear must not stack two settings screens.
+            val openSettings = { navController.navigate(SettingsRoute) { launchSingleTop = true } }
+            composable<DocumentsRoute> { DocumentsScreen(onOpenSettings = openSettings) }
+            composable<RemindersRoute> { RemindersScreen(onOpenSettings = openSettings) }
+            composable<NotesRoute> { NotesScreen(onOpenSettings = openSettings) }
             composable<SettingsRoute> {
                 SettingsScreenRoute(onNavigateBack = { navController.popBackStack() })
             }
