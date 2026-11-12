@@ -49,6 +49,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    // ProcessLifecycleOwner drives the app-lock timer (background/foreground).
+    implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
@@ -73,6 +75,9 @@ dependencies {
     // (see docs/SECURITY_DESIGN.md).
     implementation(libs.sqlcipher.android)
     implementation(libs.androidx.sqlite)
+
+    // Plaintext, non-sensitive app-lock settings that must be readable while locked.
+    implementation(libs.androidx.datastore.preferences)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

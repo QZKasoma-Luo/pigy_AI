@@ -5,3 +5,8 @@
 # Declared by androidx.core for this app only (signature level). It protects the app's own
 # non-exported broadcast receivers and grants no access to anything outside the app.
 io.github.qzkasomaluo.pigyai.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+
+# Needed to show the system BiometricPrompt (biometric or device credential) that authorises one
+# use of the vault key per unlock. Normal level, granted at install time; part of the four target
+# permissions approved for milestone M1 (see docs/SECURITY_DESIGN.md).
+android.permission.USE_BIOMETRIC
