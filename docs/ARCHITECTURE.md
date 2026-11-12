@@ -57,3 +57,8 @@ Features never depend on each other; anything shared moves to `core/`.
   so the app does not depend on AppCompat or Material Components.
 - 2026-11-11: **Backup off.** `allowBackup="false"` plus data-extraction rules that exclude every
   domain, because device-to-device transfer ignores `allowBackup` on Android 12+.
+- 2026-11-11: **No network permission, even with the ML Kit scanner.** A spike showed that the
+  scanner library brings in `INTERNET` through a transitive telemetry uploader. The permissions and
+  the upload backend are removed in the manifest merge; the scanner UI still opens because it runs
+  inside Google Play services. This is applied when the scanner lands in M3. Details:
+  [explainers/00-project-foundation.md](explainers/00-project-foundation.md).
