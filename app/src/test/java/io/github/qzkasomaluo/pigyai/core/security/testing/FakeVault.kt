@@ -12,7 +12,13 @@ class FakeVault : Vault {
     var lockCount = 0
         private set
 
-    override val state: StateFlow<VaultState> = MutableStateFlow(VaultState.Locked)
+    private val _state = MutableStateFlow<VaultState>(VaultState.Locked)
+    override val state: StateFlow<VaultState> = _state
+
+    /** Sets the vault state; tests use it to simulate a session appearing or disappearing. */
+    fun setState(state: VaultState) {
+        _state.value = state
+    }
 
     override fun lock() {
         lockCount++

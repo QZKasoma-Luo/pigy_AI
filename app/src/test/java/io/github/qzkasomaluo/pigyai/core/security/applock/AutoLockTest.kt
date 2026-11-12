@@ -1,8 +1,11 @@
 package io.github.qzkasomaluo.pigyai.core.security.applock
 
+import io.github.qzkasomaluo.pigyai.core.security.crypto.SecretBytes
 import io.github.qzkasomaluo.pigyai.core.security.testing.FakeMonotonicClock
 import io.github.qzkasomaluo.pigyai.core.security.testing.FakeSettingsRepository
 import io.github.qzkasomaluo.pigyai.core.security.testing.FakeVault
+import io.github.qzkasomaluo.pigyai.core.security.vault.VaultSession
+import io.github.qzkasomaluo.pigyai.core.security.vault.VaultState
 import io.github.qzkasomaluo.pigyai.core.settings.AutoLockTimeout
 import io.github.qzkasomaluo.pigyai.core.settings.SecuritySettings
 import kotlinx.coroutines.CoroutineScope
@@ -30,12 +33,16 @@ class AutoLockTest {
         scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
     )
 
+    private fun unlocked(): VaultState.Unlocked =
+        VaultState.Unlocked(VaultSession(SecretBytes(ByteArray(32) { it.toByte() })))
+
     @Test
     fun locksOnlyAfterTheTimeoutHasElapsed() = runTest {
         val vault = FakeVault()
         val clock = FakeMonotonicClock()
         val autoLock = newAutoLock(vault, FakeSettingsRepository(), clock)
         testScheduler.runCurrent()
+        vault.setState(unlocked())
 
         autoLock.onAppBackgrounded()
         clock.advanceBy(59_000)
@@ -56,6 +63,7 @@ class AutoLockTest {
         val clock = FakeMonotonicClock()
         val autoLock = newAutoLock(vault, FakeSettingsRepository(), clock)
         testScheduler.runCurrent()
+        vault.setState(unlocked())
 
         autoLock.onAppBackgrounded()
         clock.advanceBy(10_000)
@@ -74,6 +82,7 @@ class AutoLockTest {
         val settings = FakeSettingsRepository(SecuritySettings(AutoLockTimeout.Immediately))
         val autoLock = newAutoLock(vault, settings, clock)
         testScheduler.runCurrent() // deliver the settings to the collector
+        vault.setState(unlocked())
 
         autoLock.onAppBackgrounded()
         // The scheduler has not advanced: the immediate lock already happened.
@@ -89,6 +98,7 @@ class AutoLockTest {
         val clock = FakeMonotonicClock()
         val autoLock = newAutoLock(vault, FakeSettingsRepository(), clock)
         testScheduler.runCurrent()
+        vault.setState(unlocked())
 
         autoLock.onAppBackgrounded()
         // The scheduler is not advanced: the timer coroutine never runs, but the clock has
@@ -118,10 +128,62 @@ class AutoLockTest {
         val settings = FakeSettingsRepository(SecuritySettings(AutoLockTimeout.FiveMinutes))
         val autoLock = newAutoLock(vault, settings, clock)
         testScheduler.runCurrent() // deliver the settings to the collector
+        vault.setState(unlocked())
 
         autoLock.onAppBackgrounded()
         clock.advanceBy(61_000)
         testScheduler.advanceTimeBy(61_000)
+        assertEquals(0, vault.lockCount)
+    }
+
+    // ---- Backgrounding with a locked vault (the system verification prompt) ----------------
+
+    @Test
+    fun immediateTimeoutDoesNotLockWhenTheVaultWasLockedWhileBackgrounding() = runTest {
+        val vault = FakeVault()
+        val clock = FakeMonotonicClock()
+        val settings = FakeSettingsRepository(SecuritySettings(AutoLockTimeout.Immediately))
+        val autoLock = newAutoLock(vault, settings, clock)
+        testScheduler.runCurrent() // deliver the settings to the collector
+
+        // The verification prompt covers the app while the vault is locked: ON_STOP arrives,
+        // but there is no session to protect, so nothing is timed and nothing is locked.
+        autoLock.onAppBackgrounded()
+        assertEquals(0, vault.lockCount)
+
+        // The verification finished in the background: the vault is Unlocked when the app
+        // returns, so the return must not lock it again.
+        vault.setState(unlocked())
+        clock.advanceBy(10_000)
+        autoLock.onAppForegrounded()
+        assertEquals(0, vault.lockCount)
+    }
+
+    @Test
+    fun timedOutBackgroundDoesNotLockWhenTheVaultWasLockedWhileBackgrounding() = runTest {
+        val vault = FakeVault()
+        val clock = FakeMonotonicClock()
+        val autoLock = newAutoLock(vault, FakeSettingsRepository(), clock)
+        testScheduler.runCurrent()
+
+        autoLock.onAppBackgrounded() // Locked: not timed
+        vault.setState(unlocked())
+        clock.advanceBy(120_000)
+        testScheduler.advanceTimeBy(120_000)
+        autoLock.onAppForegrounded()
+        assertEquals(0, vault.lockCount)
+    }
+
+    @Test
+    fun backgroundingWithALockedVaultStartsNoTimer() = runTest {
+        val vault = FakeVault()
+        val clock = FakeMonotonicClock()
+        val autoLock = newAutoLock(vault, FakeSettingsRepository(), clock)
+        testScheduler.runCurrent()
+
+        autoLock.onAppBackgrounded()
+        clock.advanceBy(120_000)
+        testScheduler.advanceTimeBy(120_000)
         assertEquals(0, vault.lockCount)
     }
 }

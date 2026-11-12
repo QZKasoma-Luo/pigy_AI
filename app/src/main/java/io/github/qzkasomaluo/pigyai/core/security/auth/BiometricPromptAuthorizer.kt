@@ -19,7 +19,8 @@ import kotlinx.coroutines.withContext
  *
  * The prompt accepts either a Class 3 biometric or the device credential, matching the
  * authentication policy of the vault key (see docs/SECURITY_DESIGN.md). When the device
- * credential is allowed, the system ignores a negative button, so none is set.
+ * credential is allowed, setting a negative button makes the platform's
+ * [BiometricPrompt.Builder.build] throw an IllegalArgumentException, so none is set.
  */
 class BiometricPromptAuthorizer(
     private val context: Context,
