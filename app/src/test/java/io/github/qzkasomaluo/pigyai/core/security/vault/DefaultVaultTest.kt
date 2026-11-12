@@ -319,7 +319,7 @@ class DefaultVaultTest {
     }
 
     @Test
-    fun cancellationDuringReadKeepsTheVaultLocked() = runTest {
+    fun cancelledCallerDuringBeginUnlockKeepsTheVaultLocked() = runTest {
         val kek = FakeKeyEncryptionKey()
         val storage = InMemoryWrappedKeyStorage()
         val vault = newVault(kek, storage, RecordingVaultDataWiper())
@@ -327,8 +327,11 @@ class DefaultVaultTest {
         vault.lock()
         testScheduler.advanceUntilIdle()
 
-        storage.beforeRead = { throw CancellationException("cancelled while reading the envelope") }
-        assertThrowsSuspend(VaultOperationException::class.java) { vault.beginUnlock() }
+        // The caller is cancelled while the envelope is being read. That must never look like
+        // a lost vault: Invalidated would offer the user a destructive reset.
+        val unlock = async { vault.beginUnlock() }
+        storage.beforeRead = { unlock.cancel() }
+        assertThrowsSuspend(CancellationException::class.java) { unlock.await() }
         assertEquals(VaultState.Locked, vault.state.value)
 
         storage.beforeRead = null
