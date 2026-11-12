@@ -46,14 +46,19 @@ class UnlockViewModel @Inject constructor(
         if (_uiState.value.isWorking) return
         _uiState.update { it.copy(isWorking = true, error = null) }
         viewModelScope.launch {
-            _uiState.update {
-                when (val result = appLock.unlock()) {
+            // The verification must run exactly once per attempt: MutableStateFlow.update is a
+            // CAS loop that re-runs its lambda when the value changed meanwhile, so a suspend
+            // call inside the lambda could start a second verification. Run it outside and
+            // keep the lambda pure.
+            val result = appLock.unlock()
+            _uiState.update { state ->
+                when (result) {
                     // The gate navigates away when the vault is Unlocked or Invalidated.
-                    AppLockResult.Success, AppLockResult.Invalidated -> it
-                    AppLockResult.Cancelled -> it.copy(isWorking = false)
+                    AppLockResult.Success, AppLockResult.Invalidated -> state
+                    AppLockResult.Cancelled -> state.copy(isWorking = false)
                     AppLockResult.DeviceNotSecure ->
-                        it.copy(isWorking = false, error = AppLockError.Generic)
-                    is AppLockResult.Failed -> it.copy(
+                        state.copy(isWorking = false, error = AppLockError.Generic)
+                    is AppLockResult.Failed -> state.copy(
                         isWorking = false,
                         error = result.systemMessage?.let(AppLockError::System)
                             ?: AppLockError.Generic,

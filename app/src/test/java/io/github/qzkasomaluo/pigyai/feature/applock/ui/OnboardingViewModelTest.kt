@@ -110,4 +110,30 @@ class OnboardingViewModelTest {
         assertEquals(AppLockError.Generic, viewModel.uiState.value.error)
         assertFalse(viewModel.uiState.value.isWorking)
     }
+
+    @Test
+    fun setUpRunsOnlyOnceWhenTheScreenLockStateChangesWhileAuthorizationIsPending() = runTest {
+        val authorizer = FakeUserAuthorizer()
+        val appLock = newAppLock(authorizer = authorizer)
+        var secure = true
+        val viewModel = OnboardingViewModel(appLock, DeviceSecurity { secure })
+
+        val gate = authorizer.holdNextCall()
+        authorizer.enqueueAuthorizedWithReceivedCipher()
+        viewModel.onSetUpClicked()
+        testScheduler.advanceUntilIdle()
+        // The authorization is suspended at the gate; the screen-lock state changes meanwhile,
+        // as it would when the user comes back from system settings while the prompt is up.
+        assertTrue(viewModel.uiState.value.isWorking)
+
+        secure = false
+        viewModel.onResume()
+
+        gate.complete(Unit)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(1, authorizer.callCount)
+        assertTrue(appLock.state.value is VaultState.Unlocked)
+        assertNull(viewModel.uiState.value.error)
+    }
 }

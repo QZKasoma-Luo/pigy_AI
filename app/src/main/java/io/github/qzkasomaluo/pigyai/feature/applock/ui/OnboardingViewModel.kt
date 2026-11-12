@@ -41,16 +41,21 @@ class OnboardingViewModel @Inject constructor(
         if (_uiState.value.isWorking) return
         _uiState.update { it.copy(isWorking = true, error = null) }
         viewModelScope.launch {
-            _uiState.update {
-                when (val result = appLock.setUp()) {
+            // The verification must run exactly once per tap: MutableStateFlow.update is a CAS
+            // loop that re-runs its lambda when the value changed meanwhile (onResume can flip
+            // hasScreenLock while the prompt is up), so a suspend call inside the lambda could
+            // start a second verification. Run it outside and keep the lambda pure.
+            val result = appLock.setUp()
+            _uiState.update { state ->
+                when (result) {
                     // The gate navigates away as soon as the state flips to Unlocked.
-                    AppLockResult.Success -> it
-                    AppLockResult.Cancelled -> it.copy(isWorking = false)
+                    AppLockResult.Success -> state
+                    AppLockResult.Cancelled -> state.copy(isWorking = false)
                     AppLockResult.DeviceNotSecure ->
-                        it.copy(hasScreenLock = false, isWorking = false)
+                        state.copy(hasScreenLock = false, isWorking = false)
                     AppLockResult.Invalidated ->
-                        it.copy(isWorking = false, error = AppLockError.Generic)
-                    is AppLockResult.Failed -> it.copy(
+                        state.copy(isWorking = false, error = AppLockError.Generic)
+                    is AppLockResult.Failed -> state.copy(
                         isWorking = false,
                         error = result.systemMessage?.let(AppLockError::System)
                             ?: AppLockError.Generic,
