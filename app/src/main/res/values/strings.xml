@@ -17,4 +17,23 @@
     <string name="auth_prompt_setup_subtitle">Confirm it\'s you to protect your documents, reminders and notes</string>
     <string name="auth_prompt_unlock_title">Unlock pigy</string>
     <string name="auth_prompt_unlock_subtitle">Confirm it\'s you to continue</string>
+
+    <string name="onboarding_title">Protect your data</string>
+    <string name="onboarding_message">pigy encrypts everything it stores on this device. You open it with your fingerprint or screen lock.</string>
+    <string name="onboarding_set_up">Set up lock</string>
+    <string name="onboarding_no_screen_lock_title">Set a screen lock first</string>
+    <string name="onboarding_no_screen_lock_message">pigy relies on this device\'s screen lock to protect your data. Add a PIN, pattern, password or fingerprint, then come back.</string>
+    <string name="onboarding_open_settings">Open settings</string>
+
+    <string name="unlock_title">pigy is locked</string>
+    <string name="unlock_action">Unlock</string>
+    <string name="applock_error_generic">Something went wrong. Try again.</string>
+
+    <string name="invalidated_title">Your data can no longer be unlocked</string>
+    <string name="invalidated_message">The screen lock on this device was removed or reset. That permanently destroyed the key protecting your data, and it cannot be recovered. To keep using pigy, erase the locked data and start again.</string>
+    <string name="invalidated_erase">Erase and start over</string>
+    <string name="invalidated_confirm_title">Erase all data?</string>
+    <string name="invalidated_confirm_message">Every document, reminder and note stored in pigy on this device will be deleted.</string>
+    <string name="invalidated_confirm_erase">Erase</string>
+    <string name="invalidated_confirm_cancel">Cancel</string>
 </resources>

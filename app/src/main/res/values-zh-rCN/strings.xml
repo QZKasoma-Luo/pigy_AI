@@ -15,4 +15,23 @@
     <string name="auth_prompt_setup_subtitle">验证身份，保护你的文档、提醒和记事</string>
     <string name="auth_prompt_unlock_title">解锁 pigy</string>
     <string name="auth_prompt_unlock_subtitle">验证身份后继续</string>
+
+    <string name="onboarding_title">保护你的数据</string>
+    <string name="onboarding_message">pigy 会加密它保存在这台设备上的所有内容，用指纹或锁屏密码打开。</string>
+    <string name="onboarding_set_up">设置应用锁</string>
+    <string name="onboarding_no_screen_lock_title">请先设置锁屏</string>
+    <string name="onboarding_no_screen_lock_message">pigy 依靠这台设备的锁屏来保护数据。请先设置 PIN、图案、密码或指纹，再回到这里。</string>
+    <string name="onboarding_open_settings">打开设置</string>
+
+    <string name="unlock_title">pigy 已锁定</string>
+    <string name="unlock_action">解锁</string>
+    <string name="applock_error_generic">出了点问题，请重试。</string>
+
+    <string name="invalidated_title">数据已无法解锁</string>
+    <string name="invalidated_message">这台设备的锁屏被移除或重置过，保护数据的密钥随之被永久销毁，无法恢复。要继续使用 pigy，需要清除已锁定的数据并重新开始。</string>
+    <string name="invalidated_erase">清除并重新开始</string>
+    <string name="invalidated_confirm_title">清除全部数据？</string>
+    <string name="invalidated_confirm_message">这台设备上 pigy 保存的所有文档、提醒和记事都会被删除。</string>
+    <string name="invalidated_confirm_erase">清除</string>
+    <string name="invalidated_confirm_cancel">取消</string>
 </resources>
