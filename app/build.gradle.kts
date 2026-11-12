@@ -68,6 +68,12 @@ dependencies {
     // streaming construction for file encryption (see docs/SECURITY_DESIGN.md).
     implementation(libs.tink.android)
 
+    // SQLCipher encrypts the whole SQLite database. Its POM declares androidx.sqlite
+    // only as a runtime dependency, so the interface is added here for compile time
+    // (see docs/SECURITY_DESIGN.md).
+    implementation(libs.sqlcipher.android)
+    implementation(libs.androidx.sqlite)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 
