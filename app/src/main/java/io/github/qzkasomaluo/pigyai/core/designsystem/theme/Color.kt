@@ -4,7 +4,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-/** Light brand color scheme. Roles not listed here keep the Material 3 defaults. */
+/** Light brand color scheme. Only the error roles keep the Material 3 defaults. */
 val LightColors = lightColorScheme(
     primary = Color(0xFF1F6F5C),
     onPrimary = Color(0xFFFFFFFF),
@@ -25,9 +25,20 @@ val LightColors = lightColorScheme(
     surfaceVariant = Color(0xFFDBE5DF),
     onSurfaceVariant = Color(0xFF3F4945),
     outline = Color(0xFF6F7975),
+    outlineVariant = Color(0xFFBFC9C3),
+    inverseSurface = Color(0xFF2B322F),
+    inverseOnSurface = Color(0xFFECF2EE),
+    inversePrimary = Color(0xFF8CD5BE),
+    surfaceDim = Color(0xFFD5DBD7),
+    surfaceBright = Color(0xFFF5FBF7),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFEFF5F1),
+    surfaceContainer = Color(0xFFE9EFEB),
+    surfaceContainerHigh = Color(0xFFE3EAE5),
+    surfaceContainerHighest = Color(0xFFDEE4E0),
 )
 
-/** Dark brand color scheme. Roles not listed here keep the Material 3 defaults. */
+/** Dark brand color scheme. Only the error roles keep the Material 3 defaults. */
 val DarkColors = darkColorScheme(
     primary = Color(0xFF8CD5BE),
     onPrimary = Color(0xFF00382C),
@@ -48,4 +59,15 @@ val DarkColors = darkColorScheme(
     surfaceVariant = Color(0xFF3F4945),
     onSurfaceVariant = Color(0xFFBFC9C3),
     outline = Color(0xFF89938E),
+    outlineVariant = Color(0xFF3F4945),
+    inverseSurface = Color(0xFFDEE4E0),
+    inverseOnSurface = Color(0xFF2B322F),
+    inversePrimary = Color(0xFF1F6F5C),
+    surfaceDim = Color(0xFF0F1512),
+    surfaceBright = Color(0xFF343B37),
+    surfaceContainerLowest = Color(0xFF0A0F0D),
+    surfaceContainerLow = Color(0xFF171D1A),
+    surfaceContainer = Color(0xFF1B211E),
+    surfaceContainerHigh = Color(0xFF252B28),
+    surfaceContainerHighest = Color(0xFF303633),
 )
