@@ -3,4 +3,11 @@
     <string name="tab_documents">文档</string>
     <string name="tab_reminders">提醒</string>
     <string name="tab_notes">记事</string>
+
+    <string name="documents_empty_title">还没有文档</string>
+    <string name="documents_empty_message">扫描的文档会显示在这里。</string>
+    <string name="reminders_empty_title">还没有提醒</string>
+    <string name="reminders_empty_message">创建的提醒会显示在这里。</string>
+    <string name="notes_empty_title">还没有记事</string>
+    <string name="notes_empty_message">写下的记事会显示在这里。</string>
 </resources>

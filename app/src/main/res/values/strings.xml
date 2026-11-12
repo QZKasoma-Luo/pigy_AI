@@ -5,4 +5,11 @@
     <string name="tab_documents">Documents</string>
     <string name="tab_reminders">Reminders</string>
     <string name="tab_notes">Notes</string>
+
+    <string name="documents_empty_title">No documents yet</string>
+    <string name="documents_empty_message">Documents you scan will appear here.</string>
+    <string name="reminders_empty_title">No reminders yet</string>
+    <string name="reminders_empty_message">Reminders you create will appear here.</string>
+    <string name="notes_empty_title">No notes yet</string>
+    <string name="notes_empty_message">Notes you write will appear here.</string>
 </resources>
