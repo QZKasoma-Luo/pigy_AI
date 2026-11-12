@@ -1,0 +1,21 @@
+# Gradle and build output
+.gradle/
+build/
+.kotlin/
+
+# Android / IDE
+local.properties
+.idea/
+*.iml
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Secrets and signing material: never commit these
+*.env
+*.jks
+*.keystore
+keystore.properties
+
+# macOS
+.DS_Store
