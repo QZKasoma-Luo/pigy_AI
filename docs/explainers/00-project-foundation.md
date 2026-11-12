@@ -37,7 +37,9 @@
 1. 在清单里用 `tools:node="remove"` 去掉这两个权限。应用没有联网权限，进程里的任何代码都发不出网络请求，包括第三方库。
 2. 把上传通道的注册项也去掉，统计事件直接被丢弃，不会在应用的数据库里排队。
 
-在 Android 17 模拟器上实测：应用不持有任何联网权限，扫描界面照常打开；日志里出现 `Transport backend 'cct' is not registered`；统计事件库里是 0 条。扫描界面之所以不受影响，是因为它运行在 Google Play 服务的进程里，不在我们的应用里。
+在 Android 17 模拟器上实测：应用不持有任何联网权限，照样完成了一次完整扫描，拿回 1 页 PDF 和 1 张 JPEG；日志里出现 `Transport backend 'cct' is not registered`；统计事件库里是 0 条。扫描界面之所以不受影响，是因为它运行在 Google Play 服务的进程里，不在我们的应用里。
+
+**顺带查清的一件事。** 扫描结果是明文文件，落在应用自己的缓存目录 `cache/mlkit_docscan_ui_client/` 里。所以 M3 接入时，导入后必须立刻加密入库并删掉这些明文文件。
 
 ### 关闭备份：只写 `allowBackup="false"` 不够
 
