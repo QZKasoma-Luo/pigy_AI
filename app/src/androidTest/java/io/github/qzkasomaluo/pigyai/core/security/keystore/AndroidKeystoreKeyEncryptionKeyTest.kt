@@ -32,7 +32,7 @@ import org.junit.runner.RunWith
  * Exercises the real Android Keystore on the emulator.
  *
  * Tests that need a secure screen lock skip themselves with `assumeTrue(isDeviceSecure)`, so the
- * suite must be run once with a lock screen and once without (see the M1-B card).
+ * suite must be run once with a lock screen and once without.
  */
 @RunWith(AndroidJUnit4::class)
 class AndroidKeystoreKeyEncryptionKeyTest {
@@ -74,7 +74,7 @@ class AndroidKeystoreKeyEncryptionKeyTest {
             cipher.doFinal(ByteArray(32))
             fail("Expected an exception when the key is used without user authentication")
         } catch (e: Exception) {
-            // Report the concrete type for the M1-B card.
+            // Log the concrete type so the failure mode is visible in the test output.
             println("NO-AUTH-FAILURE type=${e.javaClass.name} cause=${e.cause?.javaClass?.name}")
         }
     }

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.qzkasomaluo.pigyai.core.security.crypto.SecretBytes
+import io.github.qzkasomaluo.pigyai.core.security.vault.VaultLockedException
 import java.io.File
 import java.security.SecureRandom
 import org.junit.Assert.assertEquals
@@ -122,6 +123,26 @@ class SqlCipherDatabaseTest {
             dir.deleteRecursively()
         } finally {
             if (dir.exists()) dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun closedDriverRefusesToOpenAnything() {
+        val dir = File(context.cacheDir, "sqlcipher-closed-${System.nanoTime()}")
+        dir.mkdirs()
+        try {
+            val driver = SessionDatabaseDriver(SecretBytes.random(32, SecureRandom()))
+            driver.close()
+            val target = File(dir, "never.db")
+            try {
+                driver.driver.open(target.absolutePath)
+                fail("Expected VaultLockedException")
+            } catch (e: VaultLockedException) {
+                // Expected: a wiped passphrase must never create a fresh database.
+            }
+            assertFalse(target.exists())
+        } finally {
+            dir.deleteRecursively()
         }
     }
 

@@ -28,10 +28,13 @@ import java.nio.file.StandardCopyOption
 class EncryptedFileStore(private val directory: File, fileKey: SecretBytes) : AutoCloseable {
 
     private val lock = Any()
-    private var closed = false
 
-    // Tink copies the ikm internally, so the construction is the only access the key gets.
-    private val cipher: AesGcmHkdfStreaming = fileKey.use { bytes ->
+    /**
+     * Tink copies the ikm internally, so the construction is the only access the key gets. The
+     * field is null once the store is closed: the Tink instance still holds its own copy of the
+     * key (we cannot wipe that), so [close] drops the reference and lets it be collected.
+     */
+    private var cipher: AesGcmHkdfStreaming? = fileKey.use { bytes ->
         AesGcmHkdfStreaming(bytes, HKDF_ALGORITHM, KEY_SIZE_BYTES, SEGMENT_SIZE, FIRST_SEGMENT_OFFSET)
     }
 
@@ -43,7 +46,7 @@ class EncryptedFileStore(private val directory: File, fileKey: SecretBytes) : Au
      */
     fun write(name: String, block: (OutputStream) -> Unit) {
         validateName(name)
-        synchronized(lock) { checkOpen() }
+        val cipher = synchronized(lock) { openCipher() }
         val target = File(directory, name)
         val tmp = File(directory, "$name.tmp")
         directory.mkdirs()
@@ -91,45 +94,47 @@ class EncryptedFileStore(private val directory: File, fileKey: SecretBytes) : Au
      */
     fun <T> read(name: String, block: (InputStream) -> T): T {
         validateName(name)
-        synchronized(lock) { checkOpen() }
+        val cipher = synchronized(lock) { openCipher() }
         val file = File(directory, name)
         if (!file.isFile) throw FileNotFoundException("No such file: $name")
-        val decrypted = cipher.newDecryptingStream(FileInputStream(file), aad(name))
-        try {
-            return block(decrypted)
-        } finally {
-            decrypted.close()
+        // The raw stream is owned by the decrypting stream, but the decrypting stream's
+        // constructor can throw before it takes ownership, so both are closed through use{}.
+        return FileInputStream(file).use { raw ->
+            cipher.newDecryptingStream(raw, aad(name)).use { decrypted ->
+                block(decrypted)
+            }
         }
     }
 
     fun exists(name: String): Boolean {
         validateName(name)
-        synchronized(lock) { checkOpen() }
+        synchronized(lock) { openCipher() }
         return File(directory, name).isFile
     }
 
     fun delete(name: String): Boolean {
         validateName(name)
-        synchronized(lock) { checkOpen() }
+        synchronized(lock) { openCipher() }
         return File(directory, name).delete()
     }
 
     /** The stored names, sorted, without the temporary files of interrupted writes. */
     fun list(): List<String> {
-        synchronized(lock) { checkOpen() }
+        synchronized(lock) { openCipher() }
         if (!directory.isDirectory) return emptyList()
         return directory.listFiles { file ->
             file.isFile && !file.name.endsWith(TMP_SUFFIX)
         }?.map { it.name }?.sorted() ?: emptyList()
     }
 
+    /** Drops the Tink instance so its internal key copy can be collected. Safe to call more than once. */
     override fun close() {
-        synchronized(lock) { closed = true }
+        synchronized(lock) { cipher = null }
     }
 
-    private fun checkOpen() {
-        if (closed) throw VaultLockedException()
-    }
+    /** @throws VaultLockedException when this store is closed */
+    private fun openCipher(): AesGcmHkdfStreaming =
+        cipher ?: throw VaultLockedException()
 
     private fun aad(name: String): ByteArray = name.toByteArray(StandardCharsets.UTF_8)
 

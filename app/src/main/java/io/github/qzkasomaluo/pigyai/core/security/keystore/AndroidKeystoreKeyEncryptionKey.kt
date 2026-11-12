@@ -98,7 +98,7 @@ class AndroidKeystoreKeyEncryptionKey(
      */
     // DEPRECATION: KeyInfo.isInsideSecureHardware is deprecated in API 33 in favour of
     // securityLevel, but securityLevel does not exist on API 30, where isInsideSecureHardware is
-    // still the documented way (see the M1-B card). The API-31+ path does not use it.
+    // still the documented way. The API-31+ path does not use it.
     @Suppress("DEPRECATION")
     override fun protection(): KeyProtection {
         val key = try {
