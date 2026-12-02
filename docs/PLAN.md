@@ -1,201 +1,201 @@
-# pigy 第一版计划
+# pigy v1 plan
 
-这份计划在 2026-11-11 确认后开工。每完成一个里程碑，更新一次下面的进度表。
+Work started after this plan was approved on 2026-11-11. The progress table below is updated at the end of every milestone.
 
-## 进度
+## Progress
 
-| 里程碑 | 状态 |
+| Milestone | Status |
 |---|---|
-| M0 地基 | 完成（2026-11-11，首次推送后 CI 通过） |
-| M1 安全底座 | 代码完成（2026-11-12），模拟器上验证通过；待哥哥在演示设备上实测 |
-| M2 记事本 | 未开始 |
-| M3 文档扫描转 PDF | 未开始 |
-| M4 提醒 | 未开始 |
-| M5 打磨与门面 | 未开始 |
+| M0 Foundation | Done (2026-11-11; CI passed after the first push) |
+| M1 Security foundation | Code complete (2026-11-12) and verified on the emulator; the owner still needs to test it on the demo device |
+| M2 Notes | Not started |
+| M3 Document scanning to PDF | Not started |
+| M4 Reminders | Not started |
+| M5 Polish and presentation | Not started |
 
-## 已确认的决定
+## Agreed decisions
 
-- **演示设备：** Samsung S25 Edge，带 Google Play 服务。
-- **扫描方案：** ML Kit Document Scanner。没有 Google 服务的机型留到后续版本，扫描功能为此保留可替换的接口。
-- **应用名和包名：** 应用名 pigy，包名 `io.github.qzkasomaluo.pigyai`。
-- **本机优先：** 能用命令或脚本完成的事直接在本机跑；需要看截图时由秧秧用 deepseek-flash 看。
-- **语言：** 界面英文为主并附简体中文；README 英文；讲解中文。
-- **节奏：** 每个里程碑结束汇报一次，确认后再开下一个。
-- **先问再做：** 推送、删除、白名单以外的新权限、改 minSdk、动签名密钥。
-- **分工（2026-11-11 调整）：** 穗穗出方案、架构和任务卡，并负责验收；代码全部由秧秧写，包括构建配置和清单。验收用本机跑闸门和模拟器。下文各步骤的“谁做”以这一条为准。
+- **Demo device:** Samsung S25 Edge with Google Play services.
+- **Scanner:** ML Kit Document Scanner. Devices without Google Play services are left for a later version; the scanner sits behind a replaceable interface for that reason.
+- **App and package name:** the app is pigy, package `io.github.qzkasomaluo.pigyai`.
+- **Local first:** anything that can be done with a command or script runs on the local machine; when a screenshot needs reviewing, Yangyang looks at it with deepseek-flash.
+- **Languages:** the UI is primarily English with Simplified Chinese; the README is English; the explainers were written in Chinese and translated to English.
+- **Cadence:** if the owner can reply once a day, the work takes about two weeks. The recommendation is to freeze features on 6 December, then only fix bugs and rehearse, leaving a month before January interviews.
+- **Ask before acting:** pushing, deleting, new permissions outside the allowlist, changing minSdk, and touching the signing key.
+- **Division of work (adjusted 2026-11-11):** Suisui produces the design, architecture and task cards, and owns acceptance; Yangyang writes all the code, including build configuration and the manifest. Acceptance uses the local gate and the emulator. The "Who" column in the steps below follows this rule.
 
-## 计划总览
+## Plan overview
 
-pigy_AI 第一版是一个完全离线的安卓应用：扫描文档存成加密 PDF、提醒、记事本。三个功能共用一套"指纹解锁 + 本地加密"的底座，技术上用 Kotlin + Jetpack Compose + MVVM，没有后端。
+pigy_AI v1 is a fully offline Android app: scan documents into encrypted PDFs, reminders, and notes. All three features share one foundation — fingerprint unlock plus local encryption — built with Kotlin, Jetpack Compose and MVVM, with no backend.
 
-- **工作量：** 6 个里程碑，我和秧秧合计约 37–53 小时。这是按任务量估的，M0 做完后我按实际速度校准一次。
-- **节奏：** 哥哥每天能回一次消息的话，大约两周做完。建议 12 月 6 日冻结功能，之后只修问题和彩排，给一月面试留出一个月。
-- **顺序：** 先做加密底座，因为三个功能都要往里存数据，事后补加密等于重写。记事本最简单，排在功能的第一个，用它把 MVVM 写法和测试套路立起来。
+- **Effort:** six milestones, about 37–53 hours for Suisui and Yangyang combined. This was a task-based estimate, recalibrated after M0 against actual speed.
+- **Cadence:** if the owner can reply once a day, the work takes about two weeks. Freeze features on 6 December, then only fix bugs and rehearse, leaving a month before January interviews.
+- **Order:** build the encryption foundation first, because all three features store data in it and adding encryption later would mean a rewrite. Notes are the simplest feature, so they come first and establish the MVVM pattern and testing approach.
 
-## 第一版做什么
+## What v1 includes
 
-| 功能 | 第一版包含 | 第一版不做 |
+| Feature | In v1 | Not in v1 |
 |---|---|---|
-| 文档扫描转 PDF | 多页扫描，自动识别边缘、裁剪、滤镜；加密保存；文档库（缩略图、重命名、删除、搜索）；应用内预览；分享或另存为 PDF | OCR 文字识别、导入后的页面编辑、云同步 |
-| 提醒 | 新建、编辑、删除；一次性、每天、每周；到点通知，可点"完成"或"稍后提醒"；重启后自动恢复；通知默认不显示内容 | 位置提醒、日历同步、子任务 |
-| 记事本 | 列表、新建、编辑时自动保存、删除可撤销、搜索、置顶 | 富文本、附件、标签和文件夹 |
-| 三者共用 | 首次引导、指纹或设备密码解锁、后台超时自动上锁、设置页、深色模式；每个页面都处理空、加载、出错三种状态 | 账号、联网、数据统计 |
+| Document scanning to PDF | Multi-page scanning with automatic edge detection, cropping and filters; encrypted storage; a document library (thumbnails, rename, delete, search); in-app preview; share or save as PDF | OCR, editing pages after import, cloud sync |
+| Reminders | Create, edit and delete; one-off, daily and weekly; a notification at the scheduled time with Complete and Snooze actions; restored after a reboot; notifications hide their content by default | Location reminders, calendar sync, subtasks |
+| Notes | List, create, autosave while editing, undoable delete, search, pinning | Rich text, attachments, tags and folders |
+| Shared | First-run onboarding, fingerprint or device-credential unlock, auto-lock after a timeout in the background, settings, dark mode; every screen handles empty, loading and error states | Accounts, networking, analytics |
 
-## 技术选型
+## Technology choices
 
-- **架构：** 单 Activity、Compose（Material 3）、Navigation Compose；ViewModel 用 `StateFlow` 暴露不可变的界面状态；Hilt 做依赖注入；按 `core/` 和 `feature/<功能>/` 分包。这些都沿用 [CLAUDE.md](../CLAUDE.md) 里已有的规范。
-- **版本：** 用现行稳定版，AGP 9.5、Kotlin 2.4、compileSdk 和 targetSdk 37（Android 17）。具体版本号在 M0 锁进版本目录。
-- **minSdk 30（Android 11）：** "每次使用都验证、指纹或设备密码二选一"的密钥从这一版才完整支持，定在这里可以少写一批兼容分支。
+- **Architecture:** single activity, Compose (Material 3), Navigation Compose; ViewModels expose immutable UI state through `StateFlow`; Hilt for dependency injection; packages split into `core/` and `feature/<feature>/`. These follow the conventions already in [CLAUDE.md](../CLAUDE.md).
+- **Versions:** current stable versions: AGP 9.5, Kotlin 2.4, compileSdk and targetSdk 37 (Android 17). Exact versions were pinned in the version catalog during M0.
+- **minSdk 30 (Android 11):** keys that require authentication on every use and accept either a fingerprint or the device credential are fully supported only from this version, so pinning minSdk here avoids a set of compatibility branches.
 
-## 安全与隐私怎么做
+## How security and privacy work
 
-- **解锁与密钥绑定。** 所有数据由一把随机主密钥加密，主密钥再由 Android Keystore 里的密钥包裹，真机上由安全硬件保管。那把密钥每次使用前都要通过指纹或设备密码验证。所以指纹不是一个界面开关：不验证，Keystore 不放行，数据就解不开。
-- **存储。** 记事和提醒放在 SQLCipher 整库加密的 Room 数据库里；扫描件用 Tink 流式加密后存在应用私有目录。不用已被官方弃用的 EncryptedSharedPreferences。
-- **上锁时提醒仍要响。** 所以只把"提醒编号 + 触发时间"放在不需要指纹、但仍由 Keystore 加密的小存储里，标题和内容留在主库。
-- **最小权限。** 目标清单只有四项：通知、精确闹钟、开机后重新注册闹钟、生物识别。
-  - 不申请相机、存储、位置；网络权限争取也不要，M0 验证。
-  - 精确闹钟要用户在系统设置里手动开启；不开也能提醒，只是可能晚几分钟。
-  - CI 里用白名单测试锁死，多出一项权限就失败。
-- **其他加固。** 关闭系统备份；敏感界面默认禁止截屏，设置里可关，方便投屏演示；明文只在用户主动分享或导出时离开应用，用完即删。
-- **威胁模型文档。** 写清防什么（手机丢失、别人拿到已锁定的应用、备份提取、同机恶意应用）和不防什么（已 root 的设备、解锁状态下的内存取证）。
+- **Unlock bound to a key.** All data is encrypted with a random master key, which is itself wrapped by a key in the Android Keystore; on a physical device that key is held by the secure hardware. The wrapping key requires fingerprint or device-credential verification before every use. The fingerprint is therefore not a UI switch: without verification the Keystore refuses the operation and the data cannot be decrypted.
+- **Storage.** Notes and reminders live in a Room database encrypted as a whole by SQLCipher; scanned files are encrypted with Tink streaming AEAD and stored in the app's private directory. The deprecated EncryptedSharedPreferences is not used.
+- **Reminders must still fire while locked.** So only the reminder id and trigger time go into a small store that does not need a fingerprint but is still encrypted by the Keystore; titles and bodies stay in the main database.
+- **Least privilege.** The target manifest has four permissions: notifications, exact alarms, re-registering alarms after boot, and biometrics.
+  - No camera, storage or location; the goal is also no network permission, verified in M0.
+  - The user must enable exact alarms in system settings; reminders still work without it, but may arrive a few minutes late.
+  - A CI allowlist test locks this down: one extra permission fails the build.
+- **Other hardening.** System backup is off; sensitive screens block screenshots by default, with a setting to turn this off for casting demos; plaintext leaves the app only when the user explicitly shares or exports it, and is deleted afterwards.
+- **Threat model document.** It states what is defended against (a lost phone, someone holding the locked app, backup extraction, a malicious app on the same device) and what is not (a rooted device, memory forensics while unlocked).
 
-## 里程碑与估时
+## Milestones and estimates
 
-估时是我和秧秧的实际干活时间。每个里程碑结束我都会汇报，哥哥需要试用一次并读讲解，约 20–30 分钟；有额外要求的单独标出。
+Estimates are actual working time for Suisui and Yangyang. At the end of each milestone the owner gets a report, needs to try the build once and read the explainer — about 20–30 minutes; extra requests are called out separately.
 
-### M0 地基（4.5–7 小时）
+### M0 Foundation (4.5–7 hours)
 
-完成标准：本地和 CI 都能通过编译、单元测试和 lint；模拟器里能打开带三个空标签页的应用。
-需要哥哥：同意清理和首次推送。
+Done when: compilation, unit tests and lint pass locally and in CI; the app opens on the emulator with three empty tabs.
+Owner action: approve the cleanup and the first push.
 
-| 步骤 | 谁做 | 预计 |
+| Step | Who | Estimate |
 |---|---|---|
-| 0.1 安装开发环境，生成 Gradle wrapper | 穗穗，用本机脚本直接安装 | 0.5–1 小时 |
-| 0.2 清理旧文件，改写 [CLAUDE.md](../CLAUDE.md)，补 `.gitignore` | 穗穗 | 0.5 小时 |
-| 0.3 工程骨架：构建配置、Hilt、导航、三个空标签页、主题 | 穗穗搭构建和导航，秧秧写页面 | 1.5–2.5 小时 |
-| 0.4 验证扫描方案：能否跑通，合并后的清单多了哪些权限 | 穗穗 | 0.5–1 小时 |
-| 0.5 质量护栏：测试框架、权限白名单测试、GitHub Actions | 穗穗写 CI，秧秧写测试 | 1–1.5 小时 |
-| 0.6 首次推送，确认 CI 通过 | 穗穗 | 0.5 小时 |
+| 0.1 Install the development environment and generate the Gradle wrapper | Suisui, using a local script | 0.5–1 hour |
+| 0.2 Clean up old files, rewrite [CLAUDE.md](../CLAUDE.md), add `.gitignore` | Suisui | 0.5 hour |
+| 0.3 Project skeleton: build configuration, Hilt, navigation, three empty tabs, theme | Suisui: build and navigation; Yangyang: screens | 1.5–2.5 hours |
+| 0.4 Validate the scanner: does it run, and which permissions the merged manifest gains | Suisui | 0.5–1 hour |
+| 0.5 Quality guardrails: test framework, permission allowlist test, GitHub Actions | Suisui: CI; Yangyang: tests | 1–1.5 hours |
+| 0.6 First push; confirm CI passes | Suisui | 0.5 hour |
 
-0.1 会安装这些，来源都是 Homebrew、Gradle 官方站点或 Google 官方 SDK 仓库：
+Step 0.1 installs the following, all from Homebrew, the official Gradle site or Google's official SDK repository:
 
-- JDK 21，测试库在新系统版本上需要它。
-- Gradle，只用来生成 wrapper。
-- Android SDK 的 platform 37、build-tools、模拟器和一个系统镜像。
+- JDK 21, which the test libraries need on newer system versions.
+- Gradle, used only to generate the wrapper.
+- Android SDK platform 37, build-tools, an emulator and a system image.
 
-预计占用几个 GB，具体数字装完写进汇报。
+Expect a few GB; the exact size goes into the report after installation.
 
-### M1 安全底座（8–11 小时）
+### M1 Security foundation (8–11 hours)
 
-完成标准：不解锁就打不开数据库，有测试证明；从设备里拉出的数据库文件是密文；指纹解锁和超时上锁在模拟器上走通。
-需要哥哥：在演示设备上试一次指纹解锁。
+Done when: the database cannot be opened without unlocking, proven by tests; the database file pulled from the device is ciphertext; fingerprint unlock and timeout auto-lock work on the emulator.
+Owner action: try fingerprint unlock once on the demo device.
 
-设计定稿（1.1）的要点，全文见 [SECURITY_DESIGN.md](SECURITY_DESIGN.md)：
+Key points from the design (step 1.1); the full document is [SECURITY_DESIGN.md](SECURITY_DESIGN.md):
 
-- **两层密钥。** Keystore 里的密钥每次使用都要验证用户，只用来包裹一把随机主密钥；数据库密钥和文件密钥由主密钥经 HKDF 派生，只在解锁期间留在内存里。
-- **系统验证弹窗用平台自带的 `BiometricPrompt`。** minSdk 30 用不上 AndroidX Biometric 里的兼容代码；它的稳定版还要求 `FragmentActivity`，并带入已废弃的 `USE_FINGERPRINT` 权限。
-- **数据库走 `SQLiteDriver` 接口。** Room 3 只支持这一种接口，SQLCipher 4.20 自带对应的驱动。Room 本身在 M2 随第一张表引入。
-- **完成标准的落法。** M1 还没有业务表，“数据库是密文”先用模拟器上的仪器测试证明：用保险库派生的密钥建库，换一把密钥打不开，库文件里搜不到明文。M2 有了记事数据后在真实数据上再查一次。
+- **Two-level keys.** The Keystore key requires user verification for every use and only unwraps a random master key; the database and file keys are derived from the master key with HKDF and live in memory only while unlocked.
+- **The system prompt is the platform `BiometricPrompt`.** With minSdk 30, the compatibility code in AndroidX Biometric is unnecessary; its stable release also requires `FragmentActivity` and brings the deprecated `USE_FINGERPRINT` permission into the manifest.
+- **The database goes through the `SQLiteDriver` interface.** Room 3 supports only this interface, and SQLCipher 4.20 ships a matching driver. Room itself arrives with the first table in M2.
+- **How the done criterion is met.** M1 has no business tables yet, so "the database is ciphertext" is proven with an instrumented test on the emulator: create a database with a key derived from the vault, fail to open it with another key, and find no plaintext in the database file. After M2 has real note data, check again against real data.
 
-实际结果（2026-11-12）：
+Actual result (2026-11-12):
 
-- 用时约 4.5 小时（计划 8–11 小时）。后面的里程碑按计划值的一半估。
-- 1.4 拆成了逻辑和界面两张任务卡，一共五张，每张返工一轮后验收。
-- 154 个单元测试、9 个仪器测试；两个模拟器走查脚本 `scripts/e2e-applock.sh`（13 步）和 `scripts/e2e-settings.sh`（10 步）全部通过。
-- 权限两项：`USE_BIOMETRIC` 和 androidx 自带的应用内广播权限。
-- 讲解见 [explainers/01-security-design.md](explainers/01-security-design.md)。
+- About 4.5 hours (planned 8–11). Later milestones are estimated at half the planned value.
+- Step 1.4 was split into two task cards, logic and UI, for five cards in total; each was accepted after one review round.
+- 154 unit tests, 9 instrumented tests; both emulator walkthrough scripts, `scripts/e2e-applock.sh` (13 steps) and `scripts/e2e-settings.sh` (10 steps), pass.
+- Two permissions: `USE_BIOMETRIC` and the in-app broadcast permission bundled with AndroidX.
+- Explainer: [explainers/01-security-design.md](explainers/01-security-design.md).
 
-待哥哥在演示设备（S25 Edge）上确认：
+Pending the owner's checks on the demo device (S25 Edge):
 
-1. 首次设置和解锁：指纹和锁屏密码两种方式都能用。
-2. 设置页“Key protection”显示的值（预期是 StrongBox）。
-3. 把自动上锁改成“Immediately”后，切到后台再回来，能正常解锁，不会刚解锁又被锁上。
-4. 解锁状态下切到最近任务：pigy 的预览是空白的。
+1. First-time setup and unlock: both fingerprint and screen-lock credential work.
+2. The value shown for "Key protection" in Settings (expected: StrongBox).
+3. With auto-lock set to "Immediately", backgrounding and returning should unlock normally, without locking again right after unlocking.
+4. With the app unlocked, switch to Recents: pigy's preview is blank.
 
-| 步骤 | 谁做 | 预计 |
+| Step | Who | Estimate |
 |---|---|---|
-| 1.1 设计定稿：密钥层级、数据分级、接口契约、威胁模型初稿 | 穗穗 | 1–1.5 小时 |
-| 1.2 密钥层级与保险库状态机（纯 JVM），附单元测试（往返、篡改、错误密钥） | 秧秧写，穗穗逐行审 | 2–3 小时 |
-| 1.3 Keystore 实现、加密数据库驱动和加密文件仓 | 秧秧写，穗穗审并在模拟器上验证 | 2–2.5 小时 |
-| 1.4 应用锁：首次引导、解锁、超时上锁、密钥失效时的处理 | 秧秧写，穗穗审并在模拟器上实测 | 2–3 小时 |
-| 1.5 设置页；讲解《安全设计》 | 秧秧写和起草，穗穗定稿 | 1 小时 |
+| 1.1 Design: key hierarchy, data classification, interface contracts, first threat model | Suisui | 1–1.5 hours |
+| 1.2 Key hierarchy and vault state machine (pure JVM), with unit tests (round trip, tampering, wrong key) | Yangyang writes; Suisui reviews line by line | 2–3 hours |
+| 1.3 Keystore implementation, encrypted database driver and encrypted file store | Yangyang writes; Suisui reviews and verifies on the emulator | 2–2.5 hours |
+| 1.4 App lock: onboarding, unlock, timeout auto-lock, handling key invalidation | Yangyang writes; Suisui reviews and tests on the emulator | 2–3 hours |
+| 1.5 Settings screen; "Security design" explainer | Yangyang writes and drafts; Suisui finalizes | 1 hour |
 
-### M2 记事本（4.5–6.5 小时）
+### M2 Notes (4.5–6.5 hours)
 
-完成标准：新建、编辑、搜索、置顶、删除并撤销全部可用；数据重启后仍在，且以密文存储；ViewModel 和仓库有单元测试。
+Done when: create, edit, search, pin, delete and undo all work; data survives a restart and is stored as ciphertext; the ViewModel and repository have unit tests.
 
-| 步骤 | 谁做 | 预计 |
+| Step | Who | Estimate |
 |---|---|---|
-| 2.1 数据层：实体、DAO、仓库，附测试 | 秧秧 | 1–1.5 小时 |
-| 2.2 列表、搜索、置顶 | 秧秧 | 1.5–2 小时 |
-| 2.3 编辑、自动保存、删除可撤销 | 秧秧 | 1.5–2 小时 |
-| 2.4 走查、截图、讲解《记事本》 | 穗穗走查，秧秧起草 | 0.5–1 小时 |
+| 2.1 Data layer: entities, DAO, repository, with tests | Yangyang | 1–1.5 hours |
+| 2.2 List, search, pinning | Yangyang | 1.5–2 hours |
+| 2.3 Editing, autosave, undoable delete | Yangyang | 1.5–2 hours |
+| 2.4 Walkthrough, screenshots, "Notes" explainer | Suisui: walkthrough; Yangyang: draft | 0.5–1 hour |
 
-### M3 文档扫描转 PDF（7–10 小时）
+### M3 Document scanning to PDF (7–10 hours)
 
-完成标准：扫一份多页文档，能在文档库里看到、打开预览、分享出 PDF；应用私有目录里找不到明文扫描件。
-需要哥哥：用演示设备扫一份真实文档。
+Done when: a multi-page document can be scanned, appears in the library, opens in preview and is shared as a PDF; no plaintext scan can be found in the app's private directory.
+Owner action: scan a real document on the demo device.
 
-| 步骤 | 谁做 | 预计 |
+| Step | Who | Estimate |
 |---|---|---|
-| 3.1 接入扫描；导入时加密入库并清除明文临时文件，附测试 | 秧秧写，穗穗审 | 2.5–3.5 小时 |
-| 3.2 文档库：列表、缩略图、重命名、删除、搜索 | 秧秧 | 2–2.5 小时 |
-| 3.3 预览与导出：分享或另存为 PDF，用后清理明文副本 | 秧秧写，穗穗审 | 2–3 小时 |
-| 3.4 走查、截图、讲解《文档扫描》 | 穗穗走查，秧秧起草 | 0.5–1 小时 |
+| 3.1 Integrate the scanner; encrypt on import and delete plaintext temporary files, with tests | Yangyang writes; Suisui reviews | 2.5–3.5 hours |
+| 3.2 Document library: list, thumbnails, rename, delete, search | Yangyang | 2–2.5 hours |
+| 3.3 Preview and export: share or save as PDF, cleaning up plaintext copies afterwards | Yangyang writes; Suisui reviews | 2–3 hours |
+| 3.4 Walkthrough, screenshots, "Document scanning" explainer | Suisui: walkthrough; Yangyang: draft | 0.5–1 hour |
 
-### M4 提醒（6.5–9 小时）
+### M4 Reminders (6.5–9 hours)
 
-完成标准：到点收到通知，可完成或稍后提醒；重启设备后提醒仍会响；应用上锁时通知不显示内容。
+Done when: a notification arrives at the scheduled time and can be completed or snoozed; reminders still fire after a device reboot; notifications hide their content while the app is locked.
 
-| 步骤 | 谁做 | 预计 |
+| Step | Who | Estimate |
 |---|---|---|
-| 4.1 数据层与"下次触发时间"计算（重复规则、时区、夏令时），附测试 | 秧秧 | 1.5–2 小时 |
-| 4.2 调度与送达：闹钟、通知、完成与稍后、开机后重新注册、权限引导 | 秧秧写，穗穗改清单并审 | 2.5–4 小时 |
-| 4.3 界面：列表、新建与编辑 | 秧秧 | 2–2.5 小时 |
-| 4.4 走查、截图、讲解《提醒》 | 穗穗走查，秧秧起草 | 0.5 小时 |
+| 4.1 Data layer and next-trigger calculation (recurrence rules, time zones, daylight saving), with tests | Yangyang | 1.5–2 hours |
+| 4.2 Scheduling and delivery: alarms, notifications, complete/snooze, re-registration after boot, permission guidance | Yangyang writes; Suisui edits the manifest and reviews | 2.5–4 hours |
+| 4.3 UI: list, create and edit | Yangyang | 2–2.5 hours |
+| 4.4 Walkthrough, screenshots, "Reminders" explainer | Suisui: walkthrough; Yangyang: draft | 0.5 hour |
 
-### M5 打磨与门面（6–9.5 小时）
+### M5 Polish and presentation (6–9.5 hours)
 
-完成标准：README 齐全，CI 徽章为绿；哥哥照着演示脚本能在 5 分钟内走完全流程。
-需要哥哥：读 README，照脚本彩排，约 1–2 小时。
+Done when: the README is complete and the CI badge is green; the owner can walk through the whole flow in five minutes with the demo script.
+Owner action: read the README and rehearse with the script, about 1–2 hours.
 
-| 步骤 | 谁做 | 预计 |
+| Step | Who | Estimate |
 |---|---|---|
-| 5.1 整体走查与修缺陷：各种状态、深色模式、旋转、进程被杀后恢复；M1 留下的打磨项（见下） | 穗穗列问题，秧秧修 | 2–3 小时 |
-| 5.2 测试补强与覆盖率报告；CI 加密钥扫描 | 秧秧写，穗穗审 | 1–2 小时 |
-| 5.3 README、架构文档和安全文档定稿 | 穗穗主笔；截图用 adb 脚本，必要时由秧秧（flash）看图 | 2–3 小时 |
-| 5.4 演示脚本、演示数据、备用演示视频、彩排 | 穗穗 | 1–1.5 小时 |
+| 5.1 End-to-end walkthrough and bug fixing: all states, dark mode, rotation, recovery after process death; M1 polish items (below) | Suisui lists issues; Yangyang fixes | 2–3 hours |
+| 5.2 Strengthen tests and add a coverage report; add secret scanning to CI | Yangyang writes; Suisui reviews | 1–2 hours |
+| 5.3 Finalize the README, architecture and security documents | Suisui leads; screenshots via adb scripts, with Yangyang (flash) reviewing images when needed | 2–3 hours |
+| 5.4 Demo script, demo data, backup demo video, rehearsal | Suisui | 1–1.5 hours |
 
-M1 留下的打磨项：
+M1 polish items:
 
-- 解锁后回到离开时的标签页（现在总是回到“文档”）。
-- 设置页的开关在极快连点两次时可能丢掉第二次。
-- 指纹解锁的自动走查脚本（现在只有手动验证）。
-- 用发布构建（R8 之后）跑一遍走查脚本。
-- 设置页两处观感：“Key protection”右侧的值比标题低一截，和“Auto-lock”一行的对齐方式不一致；自动上锁对话框里单选圆点和文字贴得偏紧。
+- Return to the tab the user left after unlocking (currently it always returns to Documents).
+- A settings switch can drop the second tap when tapped twice very quickly.
+- An automated walkthrough for fingerprint unlock (currently manual only).
+- Run the walkthrough scripts against a release build (after R8).
+- Two visual issues on Settings: the value to the right of "Key protection" sits lower than the title and does not align with the "Auto-lock" row; in the auto-lock dialog, the radio button and its label are too tight.
 
-## 分工
+## Division of work
 
-| 谁 | 负责 |
+| Role | Responsibility |
 |---|---|
-| 穗穗 | 方案、架构和接口契约；写任务卡；审每一份 diff；在本机复跑闸门和模拟器验证；合并；里程碑汇报；文档定稿 |
-| 秧秧 | 按任务卡在自己的分支上写全部代码：功能、测试、构建配置、依赖、清单、导航、依赖注入；起草讲解。默认用 deepseek-v4-pro + max，杂活和看截图用 deepseek-flash |
-| 哥哥 | 确认计划和决定；批准删除、推送、新增权限；每个里程碑试用一次、读讲解；提供演示设备 |
+| Suisui | Design, architecture and interface contracts; writes task cards; reviews every diff; reruns the gate and emulator checks locally; merges; milestone reports; finalizes documents |
+| Yangyang | Writes all the code on its own branch from the task cards: features, tests, build configuration, dependencies, manifest, navigation, dependency injection; drafts explainers. Uses deepseek-v4-pro with max effort by default, and deepseek-flash for small jobs and reviewing screenshots |
+| Owner | Approves the plan and decisions; authorizes deletions, pushes and new permissions; tries each milestone once and reads the explainer; provides the demo device |
 
-- 每张任务卡写明目标、允许修改的文件、完成标准。同一时间只有一个人改代码。
-- 闸门是 `./gradlew assembleDebug testDebugUnitTest lintDebug verifyDebugPermissions verifyReleasePermissions` 全部通过，不过不合并。
-- 加密和密钥相关的代码我逐行审。同一张卡最多返工两轮，再不行我停下来问哥哥。
+- Every task card states its goal, the files it may change and its acceptance criteria. Only one person changes code at a time.
+- The gate is `./gradlew assembleDebug testDebugUnitTest lintDebug verifyDebugPermissions verifyReleasePermissions`; nothing merges unless all of it passes.
+- Suisui reviews every line of encryption and key code. A card gets at most two review rounds; after that Suisui stops and asks the owner.
 
-## 质量、门面和讲解
+## Quality, presentation and explainers
 
-- **测试：** 关键逻辑都有单元测试：加密往返与篡改检测、上锁状态机、提醒时间计算、扫描导入流程，以及三个功能的 ViewModel 和仓库。
-- **CI：** 每次推送自动编译、跑单元测试和 lint，并检查权限白名单和有没有误提交密钥。
-- **README：** 英文撰写，含截图、架构图、功能说明、权限说明表、安全设计摘要、构建方法和 CI 徽章。
-- **讲解：** 每个里程碑一份，放在 `docs/explainers/`。固定五段：30 秒讲法、设计与数据流、为什么这么做和放弃了什么方案、可能被追问的问题、关键代码在哪。中文撰写，附英文关键词和一段英文讲法。
+- **Tests:** unit tests cover the critical logic: encryption round trips and tamper detection, the lock state machine, reminder time calculation, the scan import flow, and the ViewModel and repository for each of the three features.
+- **CI:** every push builds, runs unit tests and lint, and checks the permission allowlist and accidental committed secrets. Secret scanning is planned for M5.
+- **README:** written in English, with screenshots, an architecture diagram, feature descriptions, a permission table, a security design summary, build instructions and a CI badge.
+- **Explainers:** one per milestone in `docs/explainers/`. Five fixed parts: 30-second version, design and data flow, why this design and what was rejected, likely follow-up questions, and where the key code lives. Written in English (translated from the original Chinese), with key terms and a short English walkthrough.
 
-## 主要风险
+## Main risks
 
-- **扫描依赖 Google Play 服务。** 模块首次使用要联网下载一次，模拟器上不一定能跑。M0 就验证，跑不通改用备选方案。
-- **工具链很新。** Hilt 与 Kotlin 2.4 的兼容性官方没有明说，M0 冒烟验证，不行就退一个小版本。
-- **指纹加设备密码的密钥在个别机型上可能有兼容问题。** M1 在哥哥的演示设备上实测。
-- **用户移除手机锁屏会让密钥永久失效。** 这是系统的设计，数据无法恢复。应用会给出明确提示而不是崩溃，并写进威胁模型。
+- **The scanner depends on Google Play services.** The module downloads once on first use, which may not work on the emulator. This was validated in M0; if it had not worked, a fallback would have been used.
+- **The toolchain is new.** Hilt's compatibility with Kotlin 2.4 is not officially documented; M0 smoke-tested it, and a one-version rollback was the fallback.
+- **Keys that accept a fingerprint or the device credential may have compatibility issues on some devices.** M1 checks this on the owner's demo device.
+- **Removing the phone's screen lock permanently invalidates the key.** This is by system design and the data cannot be recovered. The app shows a clear message instead of crashing, and the threat model documents it.
