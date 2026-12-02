@@ -32,6 +32,10 @@ or key needs a line in that document in the same change.
 - Unit tests use JUnit 4 and `kotlinx-coroutines-test`; prefer hand-written fakes to mocking libraries.
 - Gradle files, `gradle/libs.versions.toml` and `AndroidManifest.xml` change only in dedicated, reviewed commits. A new dependency or permission needs a stated reason, and a new permission must also be added to `app/permissions-allowlist.txt`.
 
+## Language and commits
+- Documentation, code comments and commit messages are in English. The only Chinese text in the tree is `app/src/main/res/values-zh-rCN/strings.xml`.
+- Commit subjects use conventional prefixes (`feat:`, `fix:`, `docs:`, `chore:`); commit messages contain no CJK characters.
+
 ## Verify
 `./gradlew assembleDebug testDebugUnitTest lintDebug verifyDebugPermissions verifyReleasePermissions`
 must pass before anything is merged.
