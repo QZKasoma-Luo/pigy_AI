@@ -74,6 +74,7 @@ flowchart LR
 |---|---|
 | The plan | [`docs/PLAN.md`](docs/PLAN.md) |
 | Agent conventions | [`CLAUDE.md`](CLAUDE.md) |
+| Full workflow guide (English translation) | [`docs/agent-workflow/hub-and-spoke.md`](docs/agent-workflow/hub-and-spoke.md) |
 | Task-card template | [`hub/tickets/_TEMPLATE.md`](https://github.com/QZKasoma-Luo/pigy_AI/blob/41cd67dbae6ff4deb1580af80bc71c25a1e9d272/hub/tickets/_TEMPLATE.md) |
 | Small task card (smoke test) | [`hub/tickets/000-smoke-test.md`](https://github.com/QZKasoma-Luo/pigy_AI/blob/41cd67dbae6ff4deb1580af80bc71c25a1e9d272/hub/tickets/000-smoke-test.md) |
 | Well-scoped task card (notes ViewModel) | [`hub/tickets/_example-notes-list-viewmodel.md`](https://github.com/QZKasoma-Luo/pigy_AI/blob/41cd67dbae6ff4deb1580af80bc71c25a1e9d272/hub/tickets/_example-notes-list-viewmodel.md) |
@@ -85,7 +86,7 @@ flowchart LR
 | Permission allowlist | [`app/permissions-allowlist.txt`](app/permissions-allowlist.txt) |
 | Permission check implementation | [`app/build.gradle.kts`](app/build.gradle.kts) (`VerifyPermissionsTask`) |
 
-The hub-and-spoke starter kit was removed from `main` in commit [`38aebbe`](https://github.com/QZKasoma-Luo/pigy_AI/commit/38aebbec30ce5fd351334cce9bc7198c1e3caf31) once direct development became simpler. The role split, the gate and the conventions stayed; the task-card examples are preserved in history. That is why the task-card, rule and dispatcher links point at commit [`41cd67d`](https://github.com/QZKasoma-Luo/pigy_AI/commit/41cd67dbae6ff4deb1580af80bc71c25a1e9d272), where those files exist.
+The hub-and-spoke starter kit was removed from `main` in commit [`38aebbe`](https://github.com/QZKasoma-Luo/pigy_AI/commit/38aebbec30ce5fd351334cce9bc7198c1e3caf31) once direct development became simpler. The role split, the gate and the conventions stayed; the task-card examples are preserved in history. That is why the task-card, rule and dispatcher links point at commit [`41cd67d`](https://github.com/QZKasoma-Luo/pigy_AI/commit/41cd67dbae6ff4deb1580af80bc71c25a1e9d272), where those files exist. The original Chinese guide was translated into English at [`docs/agent-workflow/hub-and-spoke.md`](docs/agent-workflow/hub-and-spoke.md); the history is intentionally not rewritten.
 
 ### Guardrails
 
@@ -178,6 +179,8 @@ Not planned for v1: OCR, cloud sync, accounts, analytics, location reminders, ri
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layers, package responsibilities, navigation gate and technical decisions |
 | [`docs/SECURITY_DESIGN.md`](docs/SECURITY_DESIGN.md) | Key hierarchy, threat model, code rules and rejected alternatives |
 | [`docs/explainers/`](docs/explainers/) | Interview-style explainers for M0 and M1: 30-second version, design, trade-offs, likely questions, code map |
+| [`docs/agent-workflow/`](docs/agent-workflow/) | English translation of the historical hub-and-spoke guide |
+| [`HANDOVER.md`](HANDOVER.md) | Current state, decisions, remaining work and the English-commit rule |
 | `app/src/main/java/.../core/security/` | The vault, keys, app lock and encrypted storage |
 | `app/src/main/java/.../feature/` | App-lock and settings screens today; placeholders for notes, documents and reminders |
 | `app/permissions-allowlist.txt` | The only permissions the merged manifest may request |
