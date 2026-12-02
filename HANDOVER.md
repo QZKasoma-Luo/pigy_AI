@@ -30,6 +30,7 @@ This is the handoff for the next maintainer or coding agent. The README is the p
 4. **MIT License.** See [`LICENSE`](LICENSE).
 5. **Publish `main` only.** The local `feat/*` branches are merged and are not needed on the remote. The local `spike/mlkit-scanner` branch is referenced by the M0 explainer; push it only if the owner wants that experiment visible.
 6. **No real secrets in the repository.** The only credential-shaped string in history is the placeholder `sk-your-key-here` in `hub/deepseek.env.example` (commit `41cd67d`, deleted in `38aebbe`). Never commit `.env` files, `local.properties`, keystores, signing material or API keys.
+7. **Professional tone only.** Files and commit messages refer to people and agents by role (`the owner`, `the hub`, `the implementation agent`). Personal nicknames, persona prompts, roleplay text and interjections are not part of this repository.
 
 ## Publishing
 

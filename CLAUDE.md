@@ -35,6 +35,7 @@ or key needs a line in that document in the same change.
 ## Language and commits
 - Documentation, code comments and commit messages are in English. The only Chinese text in the tree is `app/src/main/res/values-zh-rCN/strings.xml`.
 - Commit subjects use conventional prefixes (`feat:`, `fix:`, `docs:`, `chore:`); commit messages contain no CJK characters.
+- Refer to people and agents by role (`the owner`, `the hub`, `the implementation agent`). Do not commit personal nicknames, persona prompts, roleplay text or interjections.
 
 ## Verify
 `./gradlew assembleDebug testDebugUnitTest lintDebug verifyDebugPermissions verifyReleasePermissions`
