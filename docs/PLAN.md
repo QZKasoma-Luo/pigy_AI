@@ -18,17 +18,17 @@ Work started after this plan was approved on 2026-11-11. The progress table belo
 - **Demo device:** Samsung S25 Edge with Google Play services.
 - **Scanner:** ML Kit Document Scanner. Devices without Google Play services are left for a later version; the scanner sits behind a replaceable interface for that reason.
 - **App and package name:** the app is pigy, package `io.github.qzkasomaluo.pigyai`.
-- **Local first:** anything that can be done with a command or script runs on the local machine; when a screenshot needs reviewing, Yangyang looks at it with deepseek-flash.
+- **Local first:** anything that can be done with a command or script runs on the local machine; when a screenshot needs reviewing, the implementation agent looks at it with deepseek-flash.
 - **Languages:** the UI is primarily English with Simplified Chinese; the README is English; the explainers were written in Chinese and translated to English.
 - **Cadence:** if the owner can reply once a day, the work takes about two weeks. The recommendation is to freeze features on 6 December, then only fix bugs and rehearse, leaving a month before January interviews.
 - **Ask before acting:** pushing, deleting, new permissions outside the allowlist, changing minSdk, and touching the signing key.
-- **Division of work (adjusted 2026-11-11):** Suisui produces the design, architecture and task cards, and owns acceptance; Yangyang writes all the code, including build configuration and the manifest. Acceptance uses the local gate and the emulator. The "Who" column in the steps below follows this rule.
+- **Division of work (adjusted 2026-11-11):** the hub produces the design, architecture and task cards, and owns acceptance; the implementation agent writes all the code, including build configuration and the manifest. Acceptance uses the local gate and the emulator. The "Who" column in the steps below follows this rule.
 
 ## Plan overview
 
 pigy_AI v1 is a fully offline Android app: scan documents into encrypted PDFs, reminders, and notes. All three features share one foundation — fingerprint unlock plus local encryption — built with Kotlin, Jetpack Compose and MVVM, with no backend.
 
-- **Effort:** six milestones, about 37–53 hours for Suisui and Yangyang combined. This was a task-based estimate, recalibrated after M0 against actual speed.
+- **Effort:** six milestones, about 37–53 hours for the planning and implementation agents combined. This was a task-based estimate, recalibrated after M0 against actual speed.
 - **Cadence:** if the owner can reply once a day, the work takes about two weeks. Freeze features on 6 December, then only fix bugs and rehearse, leaving a month before January interviews.
 - **Order:** build the encryption foundation first, because all three features store data in it and adding encryption later would mean a rewrite. Notes are the simplest feature, so they come first and establish the MVVM pattern and testing approach.
 
@@ -61,7 +61,7 @@ pigy_AI v1 is a fully offline Android app: scan documents into encrypted PDFs, r
 
 ## Milestones and estimates
 
-Estimates are actual working time for Suisui and Yangyang. At the end of each milestone the owner gets a report, needs to try the build once and read the explainer — about 20–30 minutes; extra requests are called out separately.
+Estimates are actual working time for the planning and implementation agents. At the end of each milestone the owner gets a report, needs to try the build once and read the explainer — about 20–30 minutes; extra requests are called out separately.
 
 ### M0 Foundation (4.5–7 hours)
 
@@ -70,12 +70,12 @@ Owner action: approve the cleanup and the first push.
 
 | Step | Who | Estimate |
 |---|---|---|
-| 0.1 Install the development environment and generate the Gradle wrapper | Suisui, using a local script | 0.5–1 hour |
-| 0.2 Clean up old files, rewrite [CLAUDE.md](../CLAUDE.md), add `.gitignore` | Suisui | 0.5 hour |
-| 0.3 Project skeleton: build configuration, Hilt, navigation, three empty tabs, theme | Suisui: build and navigation; Yangyang: screens | 1.5–2.5 hours |
-| 0.4 Validate the scanner: does it run, and which permissions the merged manifest gains | Suisui | 0.5–1 hour |
-| 0.5 Quality guardrails: test framework, permission allowlist test, GitHub Actions | Suisui: CI; Yangyang: tests | 1–1.5 hours |
-| 0.6 First push; confirm CI passes | Suisui | 0.5 hour |
+| 0.1 Install the development environment and generate the Gradle wrapper | Hub, using a local script | 0.5–1 hour |
+| 0.2 Clean up old files, rewrite [CLAUDE.md](../CLAUDE.md), add `.gitignore` | Hub | 0.5 hour |
+| 0.3 Project skeleton: build configuration, Hilt, navigation, three empty tabs, theme | Hub: build and navigation; Implementation agent: screens | 1.5–2.5 hours |
+| 0.4 Validate the scanner: does it run, and which permissions the merged manifest gains | Hub | 0.5–1 hour |
+| 0.5 Quality guardrails: test framework, permission allowlist test, GitHub Actions | Hub: CI; Implementation agent: tests | 1–1.5 hours |
+| 0.6 First push; confirm CI passes | Hub | 0.5 hour |
 
 Step 0.1 installs the following, all from Homebrew, the official Gradle site or Google's official SDK repository:
 
@@ -114,11 +114,11 @@ Pending the owner's checks on the demo device (S25 Edge):
 
 | Step | Who | Estimate |
 |---|---|---|
-| 1.1 Design: key hierarchy, data classification, interface contracts, first threat model | Suisui | 1–1.5 hours |
-| 1.2 Key hierarchy and vault state machine (pure JVM), with unit tests (round trip, tampering, wrong key) | Yangyang writes; Suisui reviews line by line | 2–3 hours |
-| 1.3 Keystore implementation, encrypted database driver and encrypted file store | Yangyang writes; Suisui reviews and verifies on the emulator | 2–2.5 hours |
-| 1.4 App lock: onboarding, unlock, timeout auto-lock, handling key invalidation | Yangyang writes; Suisui reviews and tests on the emulator | 2–3 hours |
-| 1.5 Settings screen; "Security design" explainer | Yangyang writes and drafts; Suisui finalizes | 1 hour |
+| 1.1 Design: key hierarchy, data classification, interface contracts, first threat model | Hub | 1–1.5 hours |
+| 1.2 Key hierarchy and vault state machine (pure JVM), with unit tests (round trip, tampering, wrong key) | Implementation agent writes; Hub reviews line by line | 2–3 hours |
+| 1.3 Keystore implementation, encrypted database driver and encrypted file store | Implementation agent writes; Hub reviews and verifies on the emulator | 2–2.5 hours |
+| 1.4 App lock: onboarding, unlock, timeout auto-lock, handling key invalidation | Implementation agent writes; Hub reviews and tests on the emulator | 2–3 hours |
+| 1.5 Settings screen; "Security design" explainer | Implementation agent writes and drafts; Hub finalizes | 1 hour |
 
 ### M2 Notes (4.5–6.5 hours)
 
@@ -126,10 +126,10 @@ Done when: create, edit, search, pin, delete and undo all work; data survives a 
 
 | Step | Who | Estimate |
 |---|---|---|
-| 2.1 Data layer: entities, DAO, repository, with tests | Yangyang | 1–1.5 hours |
-| 2.2 List, search, pinning | Yangyang | 1.5–2 hours |
-| 2.3 Editing, autosave, undoable delete | Yangyang | 1.5–2 hours |
-| 2.4 Walkthrough, screenshots, "Notes" explainer | Suisui: walkthrough; Yangyang: draft | 0.5–1 hour |
+| 2.1 Data layer: entities, DAO, repository, with tests | Implementation agent | 1–1.5 hours |
+| 2.2 List, search, pinning | Implementation agent | 1.5–2 hours |
+| 2.3 Editing, autosave, undoable delete | Implementation agent | 1.5–2 hours |
+| 2.4 Walkthrough, screenshots, "Notes" explainer | Hub: walkthrough; Implementation agent: draft | 0.5–1 hour |
 
 ### M3 Document scanning to PDF (7–10 hours)
 
@@ -138,10 +138,10 @@ Owner action: scan a real document on the demo device.
 
 | Step | Who | Estimate |
 |---|---|---|
-| 3.1 Integrate the scanner; encrypt on import and delete plaintext temporary files, with tests | Yangyang writes; Suisui reviews | 2.5–3.5 hours |
-| 3.2 Document library: list, thumbnails, rename, delete, search | Yangyang | 2–2.5 hours |
-| 3.3 Preview and export: share or save as PDF, cleaning up plaintext copies afterwards | Yangyang writes; Suisui reviews | 2–3 hours |
-| 3.4 Walkthrough, screenshots, "Document scanning" explainer | Suisui: walkthrough; Yangyang: draft | 0.5–1 hour |
+| 3.1 Integrate the scanner; encrypt on import and delete plaintext temporary files, with tests | Implementation agent writes; Hub reviews | 2.5–3.5 hours |
+| 3.2 Document library: list, thumbnails, rename, delete, search | Implementation agent | 2–2.5 hours |
+| 3.3 Preview and export: share or save as PDF, cleaning up plaintext copies afterwards | Implementation agent writes; Hub reviews | 2–3 hours |
+| 3.4 Walkthrough, screenshots, "Document scanning" explainer | Hub: walkthrough; Implementation agent: draft | 0.5–1 hour |
 
 ### M4 Reminders (6.5–9 hours)
 
@@ -149,10 +149,10 @@ Done when: a notification arrives at the scheduled time and can be completed or 
 
 | Step | Who | Estimate |
 |---|---|---|
-| 4.1 Data layer and next-trigger calculation (recurrence rules, time zones, daylight saving), with tests | Yangyang | 1.5–2 hours |
-| 4.2 Scheduling and delivery: alarms, notifications, complete/snooze, re-registration after boot, permission guidance | Yangyang writes; Suisui edits the manifest and reviews | 2.5–4 hours |
-| 4.3 UI: list, create and edit | Yangyang | 2–2.5 hours |
-| 4.4 Walkthrough, screenshots, "Reminders" explainer | Suisui: walkthrough; Yangyang: draft | 0.5 hour |
+| 4.1 Data layer and next-trigger calculation (recurrence rules, time zones, daylight saving), with tests | Implementation agent | 1.5–2 hours |
+| 4.2 Scheduling and delivery: alarms, notifications, complete/snooze, re-registration after boot, permission guidance | Implementation agent writes; Hub edits the manifest and reviews | 2.5–4 hours |
+| 4.3 UI: list, create and edit | Implementation agent | 2–2.5 hours |
+| 4.4 Walkthrough, screenshots, "Reminders" explainer | Hub: walkthrough; Implementation agent: draft | 0.5 hour |
 
 ### M5 Polish and presentation (6–9.5 hours)
 
@@ -161,10 +161,10 @@ Owner action: read the README and rehearse with the script, about 1–2 hours.
 
 | Step | Who | Estimate |
 |---|---|---|
-| 5.1 End-to-end walkthrough and bug fixing: all states, dark mode, rotation, recovery after process death; M1 polish items (below) | Suisui lists issues; Yangyang fixes | 2–3 hours |
-| 5.2 Strengthen tests and add a coverage report; add secret scanning to CI | Yangyang writes; Suisui reviews | 1–2 hours |
-| 5.3 Finalize the README, architecture and security documents | Suisui leads; screenshots via adb scripts, with Yangyang (flash) reviewing images when needed | 2–3 hours |
-| 5.4 Demo script, demo data, backup demo video, rehearsal | Suisui | 1–1.5 hours |
+| 5.1 End-to-end walkthrough and bug fixing: all states, dark mode, rotation, recovery after process death; M1 polish items (below) | Hub lists issues; Implementation agent fixes | 2–3 hours |
+| 5.2 Strengthen tests and add a coverage report; add secret scanning to CI | Implementation agent writes; Hub reviews | 1–2 hours |
+| 5.3 Finalize the README, architecture and security documents | Hub leads; screenshots via adb scripts, with the implementation agent (flash) reviewing images when needed | 2–3 hours |
+| 5.4 Demo script, demo data, backup demo video, rehearsal | Hub | 1–1.5 hours |
 
 M1 polish items:
 
@@ -178,13 +178,13 @@ M1 polish items:
 
 | Role | Responsibility |
 |---|---|
-| Suisui | Design, architecture and interface contracts; writes task cards; reviews every diff; reruns the gate and emulator checks locally; merges; milestone reports; finalizes documents |
-| Yangyang | Writes all the code on its own branch from the task cards: features, tests, build configuration, dependencies, manifest, navigation, dependency injection; drafts explainers. Uses deepseek-v4-pro with max effort by default, and deepseek-flash for small jobs and reviewing screenshots |
+| Hub (planning agent) | Design, architecture and interface contracts; writes task cards; reviews every diff; reruns the gate and emulator checks locally; merges; milestone reports; finalizes documents |
+| Implementation agent (spoke) | Writes all the code on its own branch from the task cards: features, tests, build configuration, dependencies, manifest, navigation, dependency injection; drafts explainers. Uses deepseek-v4-pro with max effort by default, and deepseek-flash for small jobs and reviewing screenshots |
 | Owner | Approves the plan and decisions; authorizes deletions, pushes and new permissions; tries each milestone once and reads the explainer; provides the demo device |
 
 - Every task card states its goal, the files it may change and its acceptance criteria. Only one person changes code at a time.
 - The gate is `./gradlew assembleDebug testDebugUnitTest lintDebug verifyDebugPermissions verifyReleasePermissions`; nothing merges unless all of it passes.
-- Suisui reviews every line of encryption and key code. A card gets at most two review rounds; after that Suisui stops and asks the owner.
+- The hub reviews every line of encryption and key code. A card gets at most two review rounds; after that the hub stops and asks the owner.
 
 ## Quality, presentation and explainers
 
