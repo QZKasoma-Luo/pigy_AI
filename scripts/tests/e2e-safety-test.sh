@@ -26,6 +26,8 @@
 #      start-server, local daemon only) and the walkthrough still reaches its summary
 #   Guards  the walkthrough scripts contain no direct credential command, and the two wrappers
 #      in e2e-common.sh refuse outside emulator mode without sending anything
+#   Flags  FLAG_SECURE detection accepts the symbolic flag names the emulator prints and the
+#      hexadecimal number some devices print
 #
 # The walkthroughs sleep for up to 65 seconds; a no-op `sleep` placed early on PATH keeps this
 # test under two minutes.
@@ -279,6 +281,29 @@ scenario_credential_guards() {
     fi
 }
 
+# The FLAG_SECURE check must accept the symbolic names the emulator prints and the hex number
+# some devices print.
+scenario_flag_secure() {
+    echo "== Flags: FLAG_SECURE detection accepts symbolic and hex window flags"
+    local expected line status
+    while IFS='|' read -r expected line; do
+        (
+            SCRIPT_DIR="$REPO_DIR/scripts"
+            . "$COMMON"
+            window_flags_have_secure "$line"
+        ) >/dev/null 2>&1
+        status=$?
+        if [ "$status" -ne "$expected" ]; then
+            fail "FLAG_SECURE detection: '$line' should exit $expected, got $status"
+        fi
+    done <<'CASES'
+0|      fl=81812100
+1|      fl=81810100
+0|    fl=SECURE LAYOUT_IN_SCREEN
+1|    fl=NOT_FOCUSABLE SHOW_WHEN_LOCKED
+CASES
+}
+
 scenario_a() {
     echo "== A: real device, PIGY_E2E_REAL_DEVICE unset"
     configure_device 0 1 set
@@ -410,6 +435,7 @@ main() {
     assert_no_direct_credential_commands
     assert_credential_commands_in_wrappers
     scenario_credential_guards
+    scenario_flag_secure
 
     scenario_a
     scenario_b

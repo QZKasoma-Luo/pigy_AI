@@ -307,6 +307,49 @@ unlock_app() {
     return 1
 }
 
+# ---- window flags ----------------------------------------------------------
+
+# The raw `fl=` line of the app window, or empty when the window is not in the dump.
+app_window_flags() {
+    adbw shell dumpsys window windows 2>/dev/null | awk '
+        /Window #[0-9]+ Window\{.*io\.github\.qzkasomaluo\.pigyai\// {found = 1}
+        found && /fl=/ {print; exit}'
+}
+
+# Whether an `fl=` line carries FLAG_SECURE. Emulators print the symbolic names; some devices
+# print the flags as one hex number (fl=81812100), so the value after fl= is read as hex and
+# the 0x2000 bit decides when there is no name to match.
+window_flags_have_secure() {
+    local flags="$1"
+    local value
+    case "$flags" in
+        *SECURE*) return 0 ;;
+    esac
+    value=$(printf '%s\n' "$flags" | awk '{for (i = 1; i <= NF; i++) if ($i ~ /^fl=/) {sub(/^fl=/, "", $i); print $i; exit}}')
+    case "$value" in
+        ''|*[!0-9a-fA-F]*) return 1 ;;
+    esac
+    [ $(( 0x$value & 0x2000 )) -ne 0 ]
+}
+
+# Whether the app window carries FLAG_SECURE right now.
+window_has_secure_flag() {
+    local flags
+    flags=$(app_window_flags)
+    window_flags_have_secure "$flags"
+}
+
+# Fails with the raw flags line in the note when the app window does not carry FLAG_SECURE.
+require_secure_flag() {
+    local flags
+    flags=$(app_window_flags)
+    if window_flags_have_secure "$flags"; then
+        return 0
+    fi
+    note "FLAG_SECURE is missing from the app window (fl line: $flags)"
+    return 1
+}
+
 # ---- step runner -----------------------------------------------------------
 
 step_pass() {

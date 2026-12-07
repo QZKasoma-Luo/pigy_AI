@@ -24,17 +24,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/e2e-common.sh
 . "$SCRIPT_DIR/e2e-common.sh"
 
-# ---- helpers ---------------------------------------------------------------
-
-# Whether the app window carries FLAG_SECURE right now.
-window_has_secure_flag() {
-    local flags
-    flags=$(adbw shell dumpsys window windows 2>/dev/null | awk '
-        /Window #[0-9]+ Window\{.*io\.github\.qzkasomaluo\.pigyai\// {found = 1}
-        found && /fl=/ {print; exit}')
-    echo "$flags" | grep -q "SECURE"
-}
-
 # ---- steps -----------------------------------------------------------------
 
 step_environment() {
@@ -176,7 +165,7 @@ step_screenshot_protection_toggles_the_window_flag() {
     local deadline=$((SECONDS + 15))
     while window_has_secure_flag; do
         if [ "$SECONDS" -ge "$deadline" ]; then
-            note "FLAG_SECURE is still set after turning the protection off"
+            note "FLAG_SECURE is still set after turning the protection off (fl line: $(app_window_flags))"
             return 1
         fi
         sleep 1
@@ -188,7 +177,7 @@ step_screenshot_protection_toggles_the_window_flag() {
     deadline=$((SECONDS + 15))
     while ! window_has_secure_flag; do
         if [ "$SECONDS" -ge "$deadline" ]; then
-            note "FLAG_SECURE is missing after turning the protection back on"
+            note "FLAG_SECURE is missing after turning the protection back on (fl line: $(app_window_flags))"
             return 1
         fi
         sleep 1
@@ -220,14 +209,14 @@ step_restart_keeps_the_screenshot_protection_state() {
     ui_tap "Open settings" || return 1
     ui_wait "Auto-lock" 15 || return 1
     # Step 6 left the protection ON, so the window must carry FLAG_SECURE again.
-    window_has_secure_flag || { note "FLAG_SECURE is missing after the restart"; return 1; }
+    window_has_secure_flag || { note "FLAG_SECURE is missing after the restart (fl line: $(app_window_flags))"; return 1; }
     # The switch state itself is not readable through uiautomator, so prove the row really reads
     # ON by its effect: toggling it off must drop the flag. Restore it afterwards.
     ui_tap "Screenshot protection" || return 1
     local deadline=$((SECONDS + 15))
     while window_has_secure_flag; do
         if [ "$SECONDS" -ge "$deadline" ]; then
-            note "toggling the switch off did not drop FLAG_SECURE: the switch was not ON"
+            note "toggling the switch off did not drop FLAG_SECURE: the switch was not ON (fl line: $(app_window_flags))"
             return 1
         fi
         sleep 1
@@ -239,7 +228,7 @@ step_restart_keeps_the_screenshot_protection_state() {
     deadline=$((SECONDS + 15))
     while ! window_has_secure_flag; do
         if [ "$SECONDS" -ge "$deadline" ]; then
-            note "toggling the switch back on did not restore FLAG_SECURE"
+            note "toggling the switch back on did not restore FLAG_SECURE (fl line: $(app_window_flags))"
             return 1
         fi
         sleep 1

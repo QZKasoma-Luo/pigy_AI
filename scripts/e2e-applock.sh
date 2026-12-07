@@ -88,11 +88,7 @@ step_wrapped_master_key_format() {
 }
 
 step_window_has_flag_secure() {
-    local flags
-    flags=$(adbw shell dumpsys window windows 2>/dev/null | awk '
-        /Window #[0-9]+ Window\{.*io\.github\.qzkasomaluo\.pigyai\// {found = 1}
-        found && /fl=/ {print; exit}')
-    echo "$flags" | grep -q "SECURE" || { note "window flags: $flags"; return 1; }
+    require_secure_flag
 }
 
 step_background_5s_stays_unlocked() {
