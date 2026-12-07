@@ -17,14 +17,16 @@
 #   real      The script never reads or writes screen-lock credentials and never types a PIN:
 #             locksettings is only read with get-disabled. A device without a screen lock is a
 #             failed prerequisite and is never given one. Every system verification prompt
-#             waits for the owner to authenticate on the device. The two steps that remove the
-#             screen lock are skipped. A real device only runs with PIGY_E2E_REAL_DEVICE=1;
-#             otherwise the script exits with status 2 before it changes anything.
+#             waits for the owner to authenticate on the device, after the phone vibrates to
+#             say it is time. The two steps that remove the screen lock are skipped. A real
+#             device only runs with PIGY_E2E_REAL_DEVICE=1; otherwise the script exits with
+#             status 2 before it changes anything.
 #
 # Environment variables:
 #   ANDROID_SERIAL          target device, required when more than one device is connected
 #   PIGY_E2E_REAL_DEVICE=1  allow a run on a real device
 #   PIGY_E2E_AUTH_TIMEOUT   seconds to wait for a manual authentication (default 90)
+#   PIGY_E2E_AUTH_CUE       optional local command run when it is time to authenticate
 #
 # Device settings changed temporarily and restored on exit, in both modes:
 #   system screen_off_timeout, global stay_on_while_plugged_in,
@@ -288,6 +290,12 @@ authenticate_app_prompt() {
         note "could not read the verification prompt; if it is on screen, authenticate on the device"
     fi
     echo "ACTION NEEDED: authenticate on the device (fingerprint or screen lock); waiting up to ${AUTH_WAIT}s"
+    # The vibration is the cue: the phone buzzes when it is time to authenticate. It is a
+    # best-effort signal, so a device that cannot vibrate still gets the message above.
+    adbw shell cmd vibrator_manager synced -f oneshot 300 >/dev/null 2>&1
+    if [ -n "${PIGY_E2E_AUTH_CUE:-}" ]; then
+        sh -c "$PIGY_E2E_AUTH_CUE" >/dev/null 2>&1 || note "PIGY_E2E_AUTH_CUE failed"
+    fi
 }
 
 # Unlocks from either shape of the locked state: the verification UI may already be up (it
@@ -297,11 +305,17 @@ unlock_app() {
     if ui_wait "^Unlock pigy$|^pigy is locked$" 15; then
         if app_prompt_showing; then
             authenticate_app_prompt
-        else
-            ui_tap "^Unlock$" || return 1
-            app_prompt_wait 15 || return 1
-            authenticate_app_prompt
+            return 0
         fi
+        # On a real device the owner may authenticate before the cue, which leaves the app on
+        # the documents screen with neither the prompt nor the lock screen showing.
+        if [ "$TARGET_MODE" = "real" ] && ! ui_has "^pigy is locked$" && ui_has "^No documents yet$"; then
+            note "authenticated before the cue"
+            return 0
+        fi
+        ui_tap "^Unlock$" || return 1
+        app_prompt_wait 15 || return 1
+        authenticate_app_prompt
         return 0
     fi
     return 1

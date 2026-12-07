@@ -159,10 +159,12 @@ bash scripts/e2e-settings.sh
 The two walkthrough scripts pick their target with `ANDROID_SERIAL`, so set it when more than one
 device is connected. On an emulator they need the screen-lock PIN `1234`: they set it when it is
 missing, type it into the system PIN pad and restore it on exit. On a real device they only run
-with `PIGY_E2E_REAL_DEVICE=1`: they never read or change the screen lock, they wait at every
-system verification prompt until you authenticate on the device (fingerprint or screen lock), and
-the two steps that remove the screen lock are skipped. Both modes reinstall the debug build,
-restore the screen and rotation settings they change, and are not part of CI.
+with `PIGY_E2E_REAL_DEVICE=1`: they never read or change the screen lock, and they wait at every
+system verification prompt until you authenticate on the device (fingerprint or screen lock). The
+phone vibrates when it is time to authenticate, so wait for the cue before touching the sensor;
+`PIGY_E2E_AUTH_CUE` is an optional local command such as `say authenticate` for an extra cue. The
+two steps that remove the screen lock are skipped. Both modes reinstall the debug build, restore
+the screen and rotation settings they change, and are not part of CI.
 
 The safety behaviour of the two scripts is covered without a device:
 

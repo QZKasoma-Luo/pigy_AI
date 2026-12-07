@@ -140,11 +140,12 @@ assert_log_missing() {
     fi
 }
 
-# Nothing may change device state before the preflight passes. mDNS checking and restarting the
-# local adb daemon are allowed: they never touch the device.
+# Nothing may change device state before the preflight passes. mDNS checking, restarting the
+# local adb daemon and the authentication vibration (only sent after the preflight passed on a
+# real device) are allowed: they do not change device state.
 assert_read_only_commands() {
     local bad
-    bad=$(grep -vE '^(devices|wait-for-device|start-server|kill-server|mdns check|shell getprop )' "$RUN_CMD" || true)
+    bad=$(grep -vE '^(devices|wait-for-device|start-server|kill-server|mdns check|shell cmd vibrator_manager synced -f oneshot 300|shell getprop )' "$RUN_CMD" || true)
     if [ -n "$bad" ]; then
         fail "$1: only read-only adb commands were expected; found: $(printf '%s' "$bad" | tr '\n' ';')"
     fi
@@ -332,6 +333,7 @@ scenario_b() {
     assert_out_has B-applock "SKIP: step 11"
     assert_locksettings_only_get_disabled B-applock
     assert_log_missing B-applock "input text"
+    assert_log_has B-applock "shell cmd vibrator_manager synced -f oneshot 300"
     assert_restores_settings B-applock
 
     export FAKE_SECURE_FLAG=0
@@ -339,6 +341,7 @@ scenario_b() {
     assert_out_has B-settings "summary: "
     assert_locksettings_only_get_disabled B-settings
     assert_log_missing B-settings "input text"
+    assert_log_has B-settings "shell cmd vibrator_manager synced -f oneshot 300"
     assert_restores_settings B-settings
 }
 
@@ -367,6 +370,7 @@ scenario_d() {
     export FAKE_SECURE_FLAG=1
     run_walkthrough scripts/e2e-applock.sh D-applock
     assert_target_pinned D-applock FAKEDEVICE01
+    assert_log_missing D-applock "shell cmd vibrator_manager"
     assert_out_has D-applock "summary: "
     assert_log_has D-applock "input text 1234"
     assert_log_has D-applock "locksettings clear --old 1234"
@@ -387,6 +391,7 @@ scenario_d() {
     export FAKE_SECURE_FLAG=0
     run_walkthrough scripts/e2e-settings.sh D-settings
     assert_target_pinned D-settings FAKEDEVICE01
+    assert_log_missing D-settings "shell cmd vibrator_manager"
     assert_out_has D-settings "summary: "
     assert_log_has D-settings "input text 1234"
 }
