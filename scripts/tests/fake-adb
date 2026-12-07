@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# Fake adb for the offline safety test (scripts/tests/e2e-safety-test.sh). It never talks to a
+# device: every invocation is appended to $FAKE_ADB_LOG and answered from the FAKE_* variables,
+# so the walkthrough scripts can run on a machine with no emulator and no phone attached.
+#
+# Environment:
+#   FAKE_ADB_LOG     file the command lines are appended to, one per invocation (required)
+#   FAKE_EMULATOR=1  report the target as an emulator
+#   FAKE_DEVICE_COUNT  number of ready devices reported by `adb devices` (default 1)
+#   FAKE_LOCK=none   report that the device has no screen lock
+#   FAKE_KEYGUARD=1  report that the system lock screen is showing
+#   FAKE_SECURE_FLAG=1  report FLAG_SECURE on the app window
+#   FAKE_MDNS=on     report that the adb daemon still runs mDNS discovery
+#   FAKE_UI_XML      file served as the uiautomator dump
+#
+# Unknown commands succeed with empty output.
+
+set -u
+
+log="${FAKE_ADB_LOG:-}"
+if [ -z "$log" ]; then
+    echo "fake-adb: FAKE_ADB_LOG is not set" >&2
+    exit 1
+fi
+printf '%s\n' "$*" >> "$log"
+
+EMULATOR="${FAKE_EMULATOR:-0}"
+DEVICE_COUNT="${FAKE_DEVICE_COUNT:-1}"
+LOCK="${FAKE_LOCK:-set}"
+KEYGUARD="${FAKE_KEYGUARD:-0}"
+SECURE_FLAG="${FAKE_SECURE_FLAG:-0}"
+MDNS="${FAKE_MDNS:-disabled}"
+UI_XML="${FAKE_UI_XML:-}"
+
+# The original settings values the walkthrough scripts must restore; e2e-safety-test.sh asserts
+# the same numbers.
+fake_getprop() {
+    case "${1:-}" in
+        ro.kernel.qemu) [ "$EMULATOR" = "1" ] && echo 1 ;;
+        ro.boot.qemu) [ "$EMULATOR" = "1" ] && echo 1 ;;
+        ro.hardware) if [ "$EMULATOR" = "1" ]; then echo ranchu; else echo qcom; fi ;;
+        ro.product.model) echo FakePhone ;;
+        sys.boot_completed) echo 1 ;;
+    esac
+}
+
+fake_locksettings() {
+    case "${1:-}" in
+        get-disabled)
+            if [ "$LOCK" = "none" ]; then
+                echo true
+            else
+                echo false
+            fi
+            ;;
+    esac
+}
+
+# Positions: 1=shell 2=settings 3=get|put 4=namespace 5=key [6=value]
+fake_settings() {
+    if [ "${3:-}" = "get" ]; then
+        case "${5:-}" in
+            screen_off_timeout) echo 60000 ;;
+            stay_on_while_plugged_in) echo 7 ;;
+            accelerometer_rotation) echo 1 ;;
+            user_rotation) echo 0 ;;
+        esac
+    fi
+}
+
+# Positions: 1=window 2=windows or empty
+fake_dumpsys() {
+    case "${1:-}" in
+        window)
+            if [ "${2:-}" = "windows" ]; then
+                if [ "$SECURE_FLAG" = "1" ]; then
+                    echo "  Window #1 Window{1 u0 io.github.qzkasomaluo.pigyai/io.github.qzkasomaluo.pigyai.MainActivity}"
+                    echo "    fl=SECURE LAYOUT_IN_SCREEN"
+                fi
+            else
+                echo "  mCurrentFocus=Window{1 u0 io.github.qzkasomaluo.pigyai/io.github.qzkasomaluo.pigyai.MainActivity}"
+                if [ "$KEYGUARD" = "1" ]; then
+                    echo "  isKeyguardShowing=true"
+                else
+                    echo "  isKeyguardShowing=false"
+                fi
+            fi
+            ;;
+    esac
+}
+
+case "${1:-}" in
+    devices)
+        echo "List of devices attached"
+        i=1
+        while [ "$i" -le "$DEVICE_COUNT" ]; do
+            printf 'FAKEDEVICE%02d\tdevice\n' "$i"
+            i=$((i + 1))
+        done
+        ;;
+    wait-for-device|start-server|kill-server|install|uninstall)
+        ;;
+    mdns)
+        if [ "${2:-}" = "check" ]; then
+            if [ "$MDNS" = "on" ]; then
+                echo "mdns daemon version [1234]"
+            else
+                echo "ERROR: mdns discovery disabled"
+            fi
+        fi
+        ;;
+    logcat)
+        ;;
+    exec-out)
+        if [ "${2:-}" = "cat" ] && [ "${3:-}" = "/sdcard/pigy-ui.xml" ]; then
+            if [ -n "$UI_XML" ] && [ -f "$UI_XML" ]; then
+                cat "$UI_XML"
+            fi
+        fi
+        ;;
+    shell)
+        case "${2:-}" in
+            getprop) fake_getprop "${3:-}" ;;
+            locksettings) fake_locksettings "${3:-}" ;;
+            settings) fake_settings "$@" ;;
+            dumpsys) fake_dumpsys "${3:-}" "${4:-}" ;;
+            run-as)
+                # `run-as <pkg> test -f <path>` is used to prove a file was deleted, so it fails.
+                if [ "${4:-}" = "test" ]; then
+                    exit 1
+                fi
+                ;;
+        esac
+        ;;
+esac
+exit 0

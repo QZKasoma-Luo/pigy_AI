@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<!-- Every text the walkthrough scripts look for, in one dump, so the offline safety test can
+     exercise both modes without a device. Some checks are expected to fail on it: the dump
+     shows the lock screen and the tabs at the same time. The auto-lock "Immediately" option is
+     the one string left out; with it present the two auto-lock row loops contradict each other
+     and both spin to their deadline, which would make the test too slow. -->
+<hierarchy rotation="0">
+  <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="false" bounds="[0,0][1080,2400]">
+    <node index="0" text="Set up lock" resource-id="" class="android.widget.Button" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="true" bounds="[200,1000][880,1120]" />
+    <node index="1" text="Set up pigy lock" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="false" bounds="[200,300][880,400]" />
+    <node index="2" text="No documents yet" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="false" bounds="[100,1200][980,1300]" />
+    <node index="3" text="Unlock pigy" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="false" bounds="[200,300][880,400]" />
+    <node index="4" text="pigy is locked" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="false" bounds="[200,500][880,600]" />
+    <node index="5" text="Unlock" resource-id="" class="android.widget.Button" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="true" bounds="[200,1000][880,1120]" />
+    <node index="6" text="Your data can no longer be unlocked" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="false" bounds="[100,500][980,600]" />
+    <node index="7" text="Erase and start over" resource-id="" class="android.widget.Button" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="true" bounds="[200,1400][880,1520]" />
+    <node index="8" text="Erase all data?" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="false" bounds="[100,900][980,1000]" />
+    <node index="9" text="Erase" resource-id="" class="android.widget.Button" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="true" bounds="[600,1800][900,1920]" />
+    <node index="10" text="Set a screen lock first" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="false" bounds="[100,700][980,800]" />
+    <node index="11" text="Open settings" resource-id="" class="android.widget.Button" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="true" bounds="[200,1600][880,1720]" />
+    <node index="12" text="Settings" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="false" bounds="[200,200][880,300]" />
+    <node index="13" text="Auto-lock" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="true" bounds="[100,600][980,720]" />
+    <node index="14" text="Key protection" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="false" bounds="[100,800][980,920]" />
+    <node index="15" text="Software only" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="false" bounds="[100,920][980,1000]" />
+    <node index="16" text="StrongBox (dedicated secure chip)" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="false" bounds="[100,920][980,1000]" />
+    <node index="17" text="Trusted execution environment" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="false" bounds="[100,920][980,1000]" />
+    <node index="18" text="After 1 minute" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="true" bounds="[100,1300][980,1420]" />
+    <node index="19" text="Screenshot protection" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="true" bounds="[100,1500][980,1620]" />
+    <node index="20" text="Lock now" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="true" bounds="[100,1700][980,1820]" />
+    <node index="21" text="Documents" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="false" bounds="[100,2200][300,2300]" />
+    <node index="22" text="Reminders" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="false" bounds="[400,2200][600,2300]" />
+    <node index="23" text="Notes" resource-id="" class="android.widget.TextView" package="io.github.qzkasomaluo.pigyai" content-desc="" clickable="false" bounds="[700,2200][900,2300]" />
+  </node>
+</hierarchy>
