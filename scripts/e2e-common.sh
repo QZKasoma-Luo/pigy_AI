@@ -271,10 +271,10 @@ ensure_screen_lock() {
         return
     fi
     if [ "$disabled" = "true" ]; then
-        emulator_locksettings set-pin "$PIN"
+        emulator_locksettings set-pin "$PIN" >/dev/null 2>&1
         return $?
     fi
-    emulator_locksettings verify --old "$PIN"
+    emulator_locksettings verify --old "$PIN" >/dev/null 2>&1
 }
 
 # Feeds the app's own system-verification UI. On an emulator the PIN is typed. On a real
