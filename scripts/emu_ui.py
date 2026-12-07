@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """uiautomator helpers for the e2e walkthrough scripts.
 
-All commands talk to the first connected device through adb; every adb invocation is
-preceded by `adb wait-for-device` and retried when the flaky local adb daemon reports the
-device offline. The UI is read with `uiautomator dump`, never from screenshots: the app
-window carries FLAG_SECURE, so screenshots are black.
+All commands talk to the device that ANDROID_SERIAL selects through adb (the scripts never
+pass `-s`, so adb applies the selection; without it adb uses the single connected device).
+Every adb invocation is preceded by `adb wait-for-device` and retried when the flaky local adb
+daemon reports the device offline. The UI is read with `uiautomator dump`, never from
+screenshots: the app window carries FLAG_SECURE, so screenshots are black.
 
 Commands:
   texts                print every text and content-desc, one per line
@@ -23,6 +24,10 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 from typing import Optional
+
+# adb's mDNS discovery is not needed here, and its zero-config driver has been seen aborting
+# the adb daemon; keep it off when this helper runs outside the walkthrough scripts.
+os.environ.setdefault("ADB_MDNS", "0")
 
 ADB = os.environ["ANDROID_HOME"] + "/platform-tools/adb"
 DUMP_PATH = "/sdcard/pigy-ui.xml"

@@ -1,120 +1,30 @@
 #!/usr/bin/env bash
-# End-to-end walkthrough for the M1-E settings screen (see notes/cards/m1-e-settings-docs.md).
+# End-to-end walkthrough for the settings screen: reinstalls the debug build, clears app data,
+# sets up the app lock, walks the settings screen (gear entry, key protection, auto-lock
+# choices, screenshot protection, Lock now), checks that the state survives a restart, and
+# checks the whole run for crashes.
 #
-# Usage: bash scripts/e2e-settings.sh   (a booted emulator must be connected; the first adb
-# device is used). The script reinstalls the debug build, clears app data, sets up the app lock,
-# walks the settings screen (gear entry, key protection, auto-lock choices, screenshot
-# protection, Lock now) and checks the whole run for crashes. It restores the screen lock PIN to
-# 1234 on exit no matter how it finishes.
+# Usage: bash scripts/e2e-settings.sh
+#
+# The target device is chosen with ANDROID_SERIAL, and the script decides between emulator and
+# real-device mode as described in scripts/e2e-common.sh. On an emulator the screen-lock PIN is
+# 1234 and the script sets, types and restores it. On a real device the script never reads or
+# changes the screen lock and waits for the owner to authenticate at every system verification
+# prompt; it only runs with PIGY_E2E_REAL_DEVICE=1. Both modes restore the screen and rotation
+# settings they change on exit.
 #
 # The device's own lock screen and the app's system-verification UI both show a PIN pad. They
 # are told apart the same way as in e2e-applock.sh: the system lock screen has
 # isKeyguardShowing=true in `dumpsys window`; the in-app verification UI has our prompt title
-# ("Unlock pigy") readable and focus on the BiometricPrompt window.
+# readable and focus on the BiometricPrompt window.
 
 set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
-ADB="$ANDROID_HOME/platform-tools/adb"
-UI="$SCRIPT_DIR/emu_ui.py"
+# shellcheck source=scripts/e2e-common.sh
+. "$SCRIPT_DIR/e2e-common.sh"
 
-PIN="1234"
-PKG="io.github.qzkasomaluo.pigyai"
-ACTIVITY="io.github.qzkasomaluo.pigyai/.MainActivity"
-APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
-
-PASS_COUNT=0
-FAIL_COUNT=0
-FAILED_STEPS=()
-
-# ---- adb plumbing ----------------------------------------------------------
-
-# Every adb command is preceded by wait-for-device; the local daemon is flaky (it drops the
-# emulator to offline), so a command that fails because of that is retried after a daemon
-# restart. Commands that legitimately fail (e.g. a wrong PIN) return 1 after the first try.
-adbw() {
-    local err_file=/tmp/pigy-adbw.err
-    local tries=0
-    while [ "$tries" -lt 3 ]; do
-        tries=$((tries + 1))
-        "$ADB" wait-for-device >/dev/null 2>&1
-        if "$ADB" "$@" 2>"$err_file"; then
-            return 0
-        fi
-        if grep -qE "offline|device not found|cannot connect to daemon" "$err_file"; then
-            "$ADB" kill-server >/dev/null 2>&1
-            "$ADB" start-server >/dev/null 2>&1
-            sleep 1
-            continue
-        fi
-        return 1
-    done
-    return 1
-}
-
-ui_texts() { python3 "$UI" texts 2>/dev/null; }
-ui_has() { python3 "$UI" has "$1" >/dev/null 2>&1; }
-ui_wait() { python3 "$UI" wait "$1" "${2:-25}" >/dev/null 2>&1; }
-ui_tap() { python3 "$UI" tap "$1" >/dev/null 2>&1; }
-
-keyguard_showing() {
-    adbw shell dumpsys window 2>/dev/null | grep -q "isKeyguardShowing=true"
-}
-
-# Wakes the device and gets past the system lock screen if it is showing. The system PIN pad
-# takes the PIN via `input text` plus Enter, exactly like the in-app verification UI, but it is
-# only fed when isKeyguardShowing is true, so the two PIN pads are never confused.
-unlock_device() {
-    adbw shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
-    adbw shell wm dismiss-keyguard >/dev/null 2>&1
-    sleep 1
-    if keyguard_showing; then
-        adbw shell input text "$PIN" >/dev/null 2>&1
-        adbw shell input keyevent 66 >/dev/null 2>&1
-        sleep 2
-        if keyguard_showing; then
-            echo "  note: could not unlock the system keyguard"
-            return 1
-        fi
-    fi
-    return 0
-}
-
-# Makes sure the screen lock is PIN 1234: sets it when there is none, verifies it when there is.
-ensure_pin() {
-    local disabled
-    disabled=$(adbw shell locksettings get-disabled 2>/dev/null | tr -d '\r')
-    if [ "$disabled" = "true" ]; then
-        adbw shell locksettings set-pin "$PIN" >/dev/null 2>&1
-        return $?
-    fi
-    adbw shell locksettings verify --old "$PIN" >/dev/null 2>&1
-}
-
-# Types the PIN into the app's own system-verification UI (not the device lock screen).
-input_pin_into_app_prompt() {
-    adbw shell input text "$PIN" >/dev/null 2>&1
-    adbw shell input keyevent 66 >/dev/null 2>&1
-}
-
-# Unlocks from either shape of the locked state: the verification UI may already be up (it
-# comes up automatically once per visit to the unlock screen), or only the unlock screen is
-# showing after the user cancelled the prompt; the button then brings the prompt back.
-unlock_app() {
-    if ui_wait "^Unlock pigy$|^pigy is locked$" 15; then
-        if ui_has "^Unlock pigy$"; then
-            input_pin_into_app_prompt
-        else
-            ui_tap "^Unlock$" || return 1
-            ui_wait "^Unlock pigy$" 15 || return 1
-            input_pin_into_app_prompt
-        fi
-        return 0
-    fi
-    return 1
-}
+# ---- helpers ---------------------------------------------------------------
 
 # Whether the app window carries FLAG_SECURE right now.
 window_has_secure_flag() {
@@ -125,31 +35,6 @@ window_has_secure_flag() {
     echo "$flags" | grep -q "SECURE"
 }
 
-# ---- step runner -----------------------------------------------------------
-
-step_pass() {
-    PASS_COUNT=$((PASS_COUNT + 1))
-    echo "PASS: $1"
-}
-
-step_fail() {
-    FAIL_COUNT=$((FAIL_COUNT + 1))
-    FAILED_STEPS+=("$1")
-    echo "FAIL: $1"
-}
-
-note() { echo "  note: $*"; }
-
-run_step() {
-    local name="$1"
-    shift
-    if "$@"; then
-        step_pass "$name"
-    else
-        step_fail "$name"
-    fi
-}
-
 # ---- steps -----------------------------------------------------------------
 
 step_environment() {
@@ -157,14 +42,18 @@ step_environment() {
     local boot
     boot=$(adbw shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
     if [ "$boot" != "1" ]; then
-        note "emulator is not booted (sys.boot_completed=$boot)"
+        note "the device is not booted (sys.boot_completed=$boot)"
         ok=0
     fi
     # Keep the screen on for the whole walkthrough; the original values are restored on exit.
     adbw shell svc power stayon true >/dev/null 2>&1
     adbw shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1
-    if ! ensure_pin; then
-        note "a screen lock is set but it is not PIN 1234; set the PIN to 1234 first"
+    if ! ensure_screen_lock; then
+        if [ "$TARGET_MODE" = "real" ]; then
+            note "set a screen lock on the device first"
+        else
+            note "a screen lock is set but it is not PIN 1234; set the PIN to 1234 first"
+        fi
         ok=0
     fi
     if ! unlock_device; then
@@ -180,7 +69,10 @@ step_environment() {
     if [ "$ok" = "1" ]; then
         adbw install -r -t "$APK" >/dev/null 2>&1 || { note "adb install failed"; ok=0; }
     fi
-    adbw shell pm clear "$PKG" >/dev/null 2>&1
+    # Clearing the app data destroys it, so it only happens once every prerequisite passed.
+    if [ "$ok" = "1" ]; then
+        adbw shell pm clear "$PKG" >/dev/null 2>&1
+    fi
     adbw logcat -c >/dev/null 2>&1
     adbw shell am start -n "$ACTIVITY" >/dev/null 2>&1
     [ "$ok" = "1" ]
@@ -189,9 +81,9 @@ step_environment() {
 step_set_up_lock_and_reach_the_tabs() {
     ui_wait "^Set up lock$" 30 || return 1
     ui_tap "^Set up lock$" || return 1
-    ui_wait "^Set up pigy lock$" 20 || return 1
-    input_pin_into_app_prompt
-    ui_wait "^No documents yet$" 25
+    app_prompt_wait 20 || return 1
+    authenticate_app_prompt
+    ui_wait "^No documents yet$" "$AUTH_WAIT"
 }
 
 step_gear_opens_settings_without_the_bottom_bar() {
@@ -206,8 +98,33 @@ step_gear_opens_settings_without_the_bottom_bar() {
 
 step_key_protection_shows_a_known_value() {
     ui_wait "Key protection" 10 || return 1
-    # The API 37 emulator has no TEE/StrongBox, so the key is software-backed.
-    ui_wait "Software only" 15 || { note "the emulator showed a value other than Software only"; return 1; }
+    if [ "$TARGET_MODE" = "emulator" ]; then
+        # The API 37 emulator has no TEE or StrongBox, so the key is software-backed.
+        ui_wait "Software only" 15 || { note "the emulator showed a value other than Software only"; return 1; }
+        return 0
+    fi
+    # On a real device the row must be backed by a secure chip; Software only or Unknown is a
+    # failure, and the actual value is printed either way.
+    local texts
+    texts=$(ui_texts)
+    if printf '%s\n' "$texts" | grep -Fxq "StrongBox (dedicated secure chip)"; then
+        note "Key protection: StrongBox (dedicated secure chip)"
+        return 0
+    fi
+    if printf '%s\n' "$texts" | grep -Fxq "Trusted execution environment"; then
+        note "Key protection: Trusted execution environment"
+        return 0
+    fi
+    if printf '%s\n' "$texts" | grep -Fxq "Software only"; then
+        note "Key protection: Software only (a real device must use StrongBox or the TEE)"
+        return 1
+    fi
+    if printf '%s\n' "$texts" | grep -Fxq "Unknown"; then
+        note "Key protection: Unknown"
+        return 1
+    fi
+    note "the Key protection row does not show one of the known values"
+    return 1
 }
 
 step_auto_lock_immediately_locks_after_3s_in_the_background() {
@@ -234,7 +151,7 @@ step_auto_lock_immediately_locks_after_3s_in_the_background() {
         return 1
     }
     unlock_app || return 1
-    ui_wait "^No documents yet$" 25 || return 1
+    ui_wait "^No documents yet$" "$AUTH_WAIT" || return 1
 }
 
 step_auto_lock_choice_persists_and_reset_to_one_minute() {
@@ -289,17 +206,17 @@ step_lock_now_shows_the_lock_screen_without_an_automatic_prompt() {
         return 1
     fi
     ui_tap "^Unlock$" || return 1
-    ui_wait "^Unlock pigy$" 15 || { note "tapping Unlock did not bring up the system prompt"; return 1; }
-    input_pin_into_app_prompt
-    ui_wait "^No documents yet$" 25 || return 1
+    app_prompt_wait 15 || { note "tapping Unlock did not bring up the system prompt"; return 1; }
+    authenticate_app_prompt
+    ui_wait "^No documents yet$" "$AUTH_WAIT" || return 1
 }
 
 step_restart_keeps_the_screenshot_protection_state() {
     adbw shell am force-stop "$PKG" >/dev/null 2>&1
     adbw shell am start -n "$ACTIVITY" >/dev/null 2>&1
-    ui_wait "^Unlock pigy$" 25 || { note "the verification UI did not come up after restart"; return 1; }
-    input_pin_into_app_prompt
-    ui_wait "^No documents yet$" 25 || return 1
+    app_prompt_wait 25 || { note "the verification UI did not come up after restart"; return 1; }
+    authenticate_app_prompt
+    ui_wait "^No documents yet$" "$AUTH_WAIT" || return 1
     ui_tap "Open settings" || return 1
     ui_wait "Auto-lock" 15 || return 1
     # Step 6 left the protection ON, so the window must carry FLAG_SECURE again.
@@ -339,61 +256,36 @@ step_no_crashes() {
     fi
 }
 
-# ---- cleanup and main ------------------------------------------------------
-
-# Restore the PIN and the screen settings even when the script fails halfway through.
-restore_device_state() {
-    "$ADB" wait-for-device >/dev/null 2>&1 || return 0
-    local disabled
-    disabled=$("$ADB" shell locksettings get-disabled 2>/dev/null | tr -d '\r')
-    if [ "$disabled" = "true" ]; then
-        "$ADB" shell locksettings set-pin "$PIN" >/dev/null 2>&1
-    elif ! "$ADB" shell locksettings verify --old "$PIN" >/dev/null 2>&1; then
-        # Some other credential is set; the walkthrough never creates one, so this should not
-        # happen. Report it rather than guessing.
-        echo "  note: screen lock is set but not PIN $PIN; please reset it to $PIN manually"
-    fi
-    if [ -n "${SCREEN_TIMEOUT_BEFORE:-}" ]; then
-        "$ADB" shell settings put system screen_off_timeout "$SCREEN_TIMEOUT_BEFORE" >/dev/null 2>&1
-    fi
-    if [ -n "${STAYON_BEFORE:-}" ]; then
-        "$ADB" shell settings put global stay_on_while_plugged_in "$STAYON_BEFORE" >/dev/null 2>&1
-    fi
-}
+# ---- main ------------------------------------------------------------------
 
 main() {
-    SCREEN_TIMEOUT_BEFORE=$(adbw shell settings get system screen_off_timeout 2>/dev/null | tr -d '\r')
-    STAYON_BEFORE=$(adbw shell settings get global stay_on_while_plugged_in 2>/dev/null | tr -d '\r')
+    detect_target || exit $?
+    save_device_state
     trap restore_device_state EXIT
 
-    echo "pigy M1-E settings walkthrough ($(date '+%F %T'))"
-    run_step "environment: emulator ready, PIN 1234 set, debug build installed with cleared data" \
+    echo "pigy settings walkthrough ($(date '+%F %T'))"
+    run_step "environment: device ready, screen lock present, debug build installed with cleared data" \
         step_environment || { echo "  note: prerequisites failed; stopping."; return 1; }
-    run_step "step 1: Set up lock with PIN 1234 reaches the tabs" \
+    run_step "step 1: Set up lock completes the system verification and reaches the tabs" \
         step_set_up_lock_and_reach_the_tabs
     run_step "step 2: the gear opens Settings; the bottom bar is not showing" \
         step_gear_opens_settings_without_the_bottom_bar
-    run_step "step 3: Key protection shows a known value (Software only on the emulator)" \
+    run_step "step 3: Key protection shows a known value (Software only on an emulator, StrongBox or TEE on a real device)" \
         step_key_protection_shows_a_known_value
-    run_step "step 4: auto-lock Immediately locks after 3s in the background; PIN returns to the tabs" \
+    run_step "step 4: auto-lock Immediately locks after 3s in the background; authenticating returns to the tabs" \
         step_auto_lock_immediately_locks_after_3s_in_the_background
     run_step "step 5: the auto-lock choice persisted; reset to After 1 minute" \
         step_auto_lock_choice_persists_and_reset_to_one_minute
     run_step "step 6: screenshot protection off drops FLAG_SECURE, on restores it" \
         step_screenshot_protection_toggles_the_window_flag
-    run_step "step 7: Lock now shows the lock screen with no automatic prompt; Unlock + PIN returns" \
+    run_step "step 7: Lock now shows the lock screen with no automatic prompt; Unlock + authentication returns" \
         step_lock_now_shows_the_lock_screen_without_an_automatic_prompt
     run_step "step 8: after force-stop the screenshot protection state survives" \
         step_restart_keeps_the_screenshot_protection_state
     run_step "step 9: no FATAL EXCEPTION in logcat" \
         step_no_crashes
 
-    echo "----------------------------------------"
-    echo "summary: $PASS_COUNT passed, $FAIL_COUNT failed"
-    if [ "$FAIL_COUNT" -gt 0 ]; then
-        printf '  failed: %s\n' "${FAILED_STEPS[@]}"
-    fi
-    [ "$FAIL_COUNT" -eq 0 ]
+    finish_run
 }
 
 main
