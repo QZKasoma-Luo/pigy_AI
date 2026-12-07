@@ -1,9 +1,12 @@
 [versions]
 agp = "9.5.3"
+# Kotlin 2.5.0 is blocked by Hilt 2.61: its bundled kotlin-metadata-jvm reads Kotlin
+# metadata up to 2.4.0, so :app:hiltJavaCompileDebug fails with "Provided Metadata instance
+# has version 2.5.0, while maximum supported version is 2.4.0". Stay on 2.4.21 until Hilt
+# supports the newer metadata version.
 kotlin = "2.4.21"
-# 2.3.13 is flagged upstream with a concurrency regression; stay on 2.3.12 until the fix ships.
-ksp = "2.3.12"
-hilt = "2.60.1"
+ksp = "2.3.15"
+hilt = "2.61"
 androidxCore = "1.19.1"
 androidxActivity = "1.13.0"
 androidxLifecycle = "2.11.0"
