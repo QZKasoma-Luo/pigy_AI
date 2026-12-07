@@ -139,7 +139,7 @@ Room is not wired yet; it arrives with M2. The SQLCipher `SQLiteDriver` is alrea
 
 ## Build and test
 
-Requirements: JDK 17 or newer (CI uses 21) and the Android SDK with platform 37.
+Requirements: JDK 17 or newer (CI uses 21) and the Android SDK with platform 37.1.
 
 ```bash
 ./gradlew assembleDebug
