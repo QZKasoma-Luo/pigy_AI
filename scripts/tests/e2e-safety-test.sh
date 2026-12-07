@@ -24,6 +24,8 @@
 #      PIN and the app data is not cleared
 #   F  an adb daemon that still runs mDNS discovery: the preflight restarts it (kill-server and
 #      start-server, local daemon only) and the walkthrough still reaches its summary
+#   Guards  the walkthrough scripts contain no direct credential command, and the two wrappers
+#      in e2e-common.sh refuse outside emulator mode without sending anything
 #
 # The walkthroughs sleep for up to 65 seconds; a no-op `sleep` placed early on PATH keeps this
 # test under two minutes.
@@ -34,6 +36,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 FAKE_ADB="$SCRIPT_DIR/fake-adb"
 UI_XML="$SCRIPT_DIR/fake-ui.xml"
+COMMON="$REPO_DIR/scripts/e2e-common.sh"
 
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/pigy-e2e-safety.XXXXXX")" || exit 1
 RESULTS_DIR="$WORK_DIR/results"
@@ -61,6 +64,7 @@ FAILURES=0
 RUN_STATUS=0
 RUN_OUT=""
 RUN_LOG=""
+RUN_CMD=""
 
 fail() {
     FAILURES=$((FAILURES + 1))
@@ -89,11 +93,19 @@ configure_device() {
 run_walkthrough() {
     check_adb_is_fake
     RUN_LOG="$RESULTS_DIR/$2.log"
+    RUN_CMD="$RESULTS_DIR/$2.cmd"
     RUN_OUT="$RESULTS_DIR/$2.out"
-    rm -f "$RUN_LOG"
+    rm -f "$RUN_LOG" "$RUN_CMD"
     export FAKE_ADB_LOG="$RUN_LOG"
     bash "$REPO_DIR/$1" > "$RUN_OUT" 2>&1
     RUN_STATUS=$?
+    # The fake adb prefixes every line with the ANDROID_SERIAL it saw; the command assertions
+    # run on the stripped copy, the serial check on the raw log.
+    if [ -f "$RUN_LOG" ]; then
+        sed 's/^[^|]*|//' "$RUN_LOG" > "$RUN_CMD"
+    else
+        : > "$RUN_CMD"
+    fi
 }
 
 assert_status() {
@@ -115,13 +127,13 @@ assert_out_has() {
 }
 
 assert_log_has() {
-    if ! grep -qF -- "$2" "$RUN_LOG"; then
+    if ! grep -qF -- "$2" "$RUN_CMD"; then
         fail "$1: adb log does not contain: $2"
     fi
 }
 
 assert_log_missing() {
-    if grep -qF -- "$2" "$RUN_LOG"; then
+    if grep -qF -- "$2" "$RUN_CMD"; then
         fail "$1: adb log must not contain: $2"
     fi
 }
@@ -130,7 +142,7 @@ assert_log_missing() {
 # local adb daemon are allowed: they never touch the device.
 assert_read_only_commands() {
     local bad
-    bad=$(grep -vE '^(devices|wait-for-device|start-server|kill-server|mdns check|shell getprop )' "$RUN_LOG" || true)
+    bad=$(grep -vE '^(devices|wait-for-device|start-server|kill-server|mdns check|shell getprop )' "$RUN_CMD" || true)
     if [ -n "$bad" ]; then
         fail "$1: only read-only adb commands were expected; found: $(printf '%s' "$bad" | tr '\n' ';')"
     fi
@@ -139,11 +151,11 @@ assert_read_only_commands() {
 # On a real device locksettings may only be read, and only with get-disabled.
 assert_locksettings_only_get_disabled() {
     local bad
-    bad=$(grep 'locksettings' "$RUN_LOG" | grep -v 'locksettings get-disabled' || true)
+    bad=$(grep 'locksettings' "$RUN_CMD" | grep -v 'locksettings get-disabled' || true)
     if [ -n "$bad" ]; then
         fail "$1: locksettings must only be read with get-disabled; found: $(printf '%s' "$bad" | tr '\n' ';')"
     fi
-    if ! grep -q 'locksettings get-disabled' "$RUN_LOG"; then
+    if ! grep -q 'locksettings get-disabled' "$RUN_CMD"; then
         fail "$1: the screen-lock state was never read"
     fi
 }
@@ -152,7 +164,7 @@ assert_locksettings_only_get_disabled() {
 # the uiautomator dump must be deleted, at the very end of the run.
 assert_restores_settings() {
     local tail_lines
-    tail_lines=$(tail -8 "$RUN_LOG")
+    tail_lines=$(tail -8 "$RUN_CMD")
     local expected
     for expected in \
         "shell settings put system screen_off_timeout $INITIAL_SCREEN_OFF_TIMEOUT" \
@@ -163,8 +175,107 @@ assert_restores_settings() {
             fail "$1: the original setting was not restored at the end: $expected"
         fi
     done
-    if [ "$(tail -1 "$RUN_LOG")" != "shell rm -f /sdcard/pigy-ui.xml" ]; then
+    if [ "$(tail -1 "$RUN_CMD")" != "shell rm -f /sdcard/pigy-ui.xml" ]; then
         fail "$1: the uiautomator dump file was not removed at the end"
+    fi
+}
+
+# The walkthrough scripts must not send a credential command themselves; only the wrappers in
+# e2e-common.sh may. The wrapper name starts with "emulator_", so the boundary keeps
+# "emulator_locksettings set-pin" from counting as a direct command.
+assert_no_direct_credential_commands() {
+    local bad
+    bad=$(grep -nE '(^|[^[:alnum:]_])(locksettings (set-pin|clear|verify)|input text)' \
+        "$REPO_DIR/scripts/e2e-applock.sh" "$REPO_DIR/scripts/e2e-settings.sh" || true)
+    if [ -n "$bad" ]; then
+        fail "the walkthroughs must not run credential commands directly: $(printf '%s' "$bad" | tr '\n' ';')"
+    fi
+}
+
+# In e2e-common.sh the credential command text may only live inside the two wrappers.
+assert_credential_commands_in_wrappers() {
+    local ranges
+    ranges=$(awk '
+        index($0, "emulator_locksettings() {") == 1 {start = NR; next}
+        index($0, "emulator_type_pin() {") == 1 {start = NR; next}
+        start && $0 == "}" {print start ":" NR; start = 0}
+    ' "$COMMON")
+    local count
+    count=$(printf '%s\n' "$ranges" | grep -c . || true)
+    if [ "$count" -ne 2 ]; then
+        fail "e2e-common.sh: could not find both credential wrappers (found $count)"
+        return
+    fi
+    local hits line range in_range start end
+    hits=$(grep -nE '(^|[^[:alnum:]_])(locksettings (set-pin|clear|verify)|input text)' "$COMMON" | cut -d: -f1 || true)
+    for line in $hits; do
+        in_range=0
+        for range in $ranges; do
+            start=${range%%:*}
+            end=${range##*:}
+            if [ "$line" -ge "$start" ] && [ "$line" -le "$end" ]; then
+                in_range=1
+            fi
+        done
+        if [ "$in_range" -ne 1 ]; then
+            fail "e2e-common.sh: credential command text outside the wrappers on line $line"
+        fi
+    done
+}
+
+# Once the target is detected, every adb call must carry that serial, so a different device
+# plugged in later cannot take over.
+assert_target_pinned() {
+    local label="$1"
+    local serial="$2"
+    if ! grep -q '|devices$' "$RUN_LOG"; then
+        fail "$label: the fake adb never saw adb devices"
+        return
+    fi
+    local bad
+    bad=$(awk -F'|' -v want="$serial" '
+        $2 == "devices" {seen = 1; next}
+        seen && $1 != want {print}
+    ' "$RUN_LOG")
+    if [ -n "$bad" ]; then
+        fail "$label: adb calls after device detection did not carry ANDROID_SERIAL=$serial: $(printf '%s' "$bad" | tr '\n' ';')"
+    fi
+}
+
+# The credential wrappers refuse outside emulator mode and send nothing.
+scenario_credential_guards() {
+    echo "== Guards: the credential wrappers refuse outside emulator mode"
+    check_adb_is_fake
+    local log="$RESULTS_DIR/guards.log"
+    local status
+    export FAKE_ADB_LOG="$log"
+    rm -f "$log"
+    (
+        SCRIPT_DIR="$REPO_DIR/scripts"
+        . "$COMMON"
+        TARGET_MODE=real
+        emulator_locksettings verify --old 1234
+    ) >/dev/null 2>&1
+    status=$?
+    if [ "$status" -ne 3 ]; then
+        fail "guards: emulator_locksettings must exit 3 in real-device mode, got $status"
+    fi
+    if [ -s "$log" ]; then
+        fail "guards: emulator_locksettings sent commands in real-device mode"
+    fi
+    rm -f "$log"
+    (
+        SCRIPT_DIR="$REPO_DIR/scripts"
+        . "$COMMON"
+        TARGET_MODE=real
+        emulator_type_pin
+    ) >/dev/null 2>&1
+    status=$?
+    if [ "$status" -ne 3 ]; then
+        fail "guards: emulator_type_pin must exit 3 in real-device mode, got $status"
+    fi
+    if [ -s "$log" ]; then
+        fail "guards: emulator_type_pin sent commands in real-device mode"
     fi
 }
 
@@ -230,6 +341,7 @@ scenario_d() {
 
     export FAKE_SECURE_FLAG=1
     run_walkthrough scripts/e2e-applock.sh D-applock
+    assert_target_pinned D-applock FAKEDEVICE01
     assert_out_has D-applock "summary: "
     assert_log_has D-applock "input text 1234"
     assert_log_has D-applock "locksettings clear --old 1234"
@@ -249,6 +361,7 @@ scenario_d() {
 
     export FAKE_SECURE_FLAG=0
     run_walkthrough scripts/e2e-settings.sh D-settings
+    assert_target_pinned D-settings FAKEDEVICE01
     assert_out_has D-settings "summary: "
     assert_log_has D-settings "input text 1234"
 }
@@ -293,6 +406,10 @@ main() {
     check_adb_is_fake
     echo "offline e2e safety test ($(date '+%F %T'))"
     echo "fake adb: $ANDROID_HOME/platform-tools/adb -> $FAKE_ADB"
+
+    assert_no_direct_credential_commands
+    assert_credential_commands_in_wrappers
+    scenario_credential_guards
 
     scenario_a
     scenario_b

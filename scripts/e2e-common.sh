@@ -97,6 +97,28 @@ ui_has() { python3 "$UI" has "$1" >/dev/null 2>&1; }
 ui_wait() { python3 "$UI" wait "$1" "${2:-25}" >/dev/null 2>&1; }
 ui_tap() { python3 "$UI" tap "$1" >/dev/null 2>&1; }
 
+# ---- credential commands ---------------------------------------------------
+#
+# The only two functions that may change or verify the screen lock, or type into the device.
+# They refuse outside emulator mode before any adb call, so a misplaced call cannot reach a
+# real device. Reading get-disabled is not a credential command and uses adbw directly.
+
+emulator_locksettings() {
+    if [ "$TARGET_MODE" != "emulator" ]; then
+        echo "error: refusing to change or verify the screen lock outside emulator mode" >&2
+        exit 3
+    fi
+    adbw shell locksettings "$@"
+}
+
+emulator_type_pin() {
+    if [ "$TARGET_MODE" != "emulator" ]; then
+        echo "error: refusing to type a PIN outside emulator mode" >&2
+        exit 3
+    fi
+    adbw shell input text "$PIN"
+}
+
 # ---- target detection and the real-device gate -----------------------------
 
 device_getprop() { "$ADB" shell getprop "$1" 2>/dev/null | tr -d '\r'; }
@@ -160,6 +182,9 @@ detect_target() {
     else
         TARGET_SERIAL="$single"
     fi
+    # Pin the choice for the rest of the run: a different device plugged in after this point
+    # must not become the target of the unqualified adb calls.
+    export ANDROID_SERIAL="$TARGET_SERIAL"
 
     local qemu boot_qemu hardware auth
     qemu=$(device_getprop ro.kernel.qemu)
@@ -209,7 +234,7 @@ unlock_device() {
         adbw shell wm dismiss-keyguard >/dev/null 2>&1
         sleep 1
         if keyguard_showing; then
-            adbw shell input text "$PIN" >/dev/null 2>&1
+            emulator_type_pin >/dev/null 2>&1
             adbw shell input keyevent 66 >/dev/null 2>&1
             sleep 2
             if keyguard_showing; then
@@ -244,10 +269,10 @@ ensure_screen_lock() {
         return
     fi
     if [ "$disabled" = "true" ]; then
-        adbw shell locksettings set-pin "$PIN" >/dev/null 2>&1
+        emulator_locksettings set-pin "$PIN"
         return $?
     fi
-    adbw shell locksettings verify --old "$PIN" >/dev/null 2>&1
+    emulator_locksettings verify --old "$PIN"
 }
 
 # Feeds the app's own system-verification UI. On an emulator the PIN is typed. On a real
@@ -255,7 +280,7 @@ ensure_screen_lock() {
 # seconds for the screen behind the prompt, while the owner authenticates on the device.
 authenticate_app_prompt() {
     if [ "$TARGET_MODE" = "emulator" ]; then
-        adbw shell input text "$PIN" >/dev/null 2>&1
+        emulator_type_pin >/dev/null 2>&1
         adbw shell input keyevent 66 >/dev/null 2>&1
         return 0
     fi
@@ -337,7 +362,8 @@ finish_run() {
 
 # ---- device state ----------------------------------------------------------
 
-# Reads the settings the walkthrough changes. Called once every prerequisite passed.
+# Reads the settings the walkthrough changes. Called right after the target passes the
+# preflight, before any step modifies them.
 save_device_state() {
     SAVED_SCREEN_TIMEOUT=$(adbw shell settings get system screen_off_timeout 2>/dev/null | tr -d '\r')
     SAVED_STAY_ON=$(adbw shell settings get global stay_on_while_plugged_in 2>/dev/null | tr -d '\r')
@@ -362,8 +388,8 @@ restore_device_state() {
         local disabled
         disabled=$("$ADB" shell locksettings get-disabled 2>/dev/null | tr -d '\r')
         if [ "$disabled" = "true" ]; then
-            "$ADB" shell locksettings set-pin "$PIN" >/dev/null 2>&1
-        elif ! "$ADB" shell locksettings verify --old "$PIN" >/dev/null 2>&1; then
+            emulator_locksettings set-pin "$PIN" >/dev/null 2>&1
+        elif ! emulator_locksettings verify --old "$PIN" >/dev/null 2>&1; then
             # Some other credential is set; the walkthrough never creates one, so this should
             # not happen. Report it rather than guessing.
             echo "  note: screen lock is set but not PIN $PIN; please reset it to $PIN manually"

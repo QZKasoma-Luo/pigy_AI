@@ -161,7 +161,11 @@ step_rotation_while_locked() {
 }
 
 step_removing_the_screen_lock_invalidates() {
-    adbw shell locksettings clear --old "$PIN" >/dev/null 2>&1 || { note "locksettings clear failed"; return 1; }
+    if [ "$TARGET_MODE" != "emulator" ]; then
+        note "removing the screen lock is emulator-only"
+        return 1
+    fi
+    emulator_locksettings clear --old "$PIN" >/dev/null 2>&1 || { note "could not remove the screen lock"; return 1; }
     if [ "$(adbw shell locksettings get-disabled 2>/dev/null | tr -d '\r')" != "true" ]; then
         note "the screen lock was not removed"
         return 1
@@ -186,8 +190,12 @@ step_removing_the_screen_lock_invalidates() {
 }
 
 step_re_setting_the_pin_allows_setup_again() {
+    if [ "$TARGET_MODE" != "emulator" ]; then
+        note "setting the screen lock PIN is emulator-only"
+        return 1
+    fi
     adbw shell input keyevent 3 >/dev/null 2>&1
-    adbw shell locksettings set-pin "$PIN" >/dev/null 2>&1 || { note "locksettings set-pin failed"; return 1; }
+    emulator_locksettings set-pin "$PIN" >/dev/null 2>&1 || { note "setting the screen lock PIN failed"; return 1; }
     unlock_device
     adbw shell am start -n "$ACTIVITY" >/dev/null 2>&1
     ui_wait "^Set up lock$" 20 || { note "the onboarding button did not change back"; return 1; }

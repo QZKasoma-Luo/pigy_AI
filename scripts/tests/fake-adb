@@ -4,7 +4,7 @@
 # so the walkthrough scripts can run on a machine with no emulator and no phone attached.
 #
 # Environment:
-#   FAKE_ADB_LOG     file the command lines are appended to, one per invocation (required)
+#   FAKE_ADB_LOG     file the invocations are appended to as <serial>|<command> (required)
 #   FAKE_EMULATOR=1  report the target as an emulator
 #   FAKE_DEVICE_COUNT  number of ready devices reported by `adb devices` (default 1)
 #   FAKE_LOCK=none   report that the device has no screen lock
@@ -22,7 +22,9 @@ if [ -z "$log" ]; then
     echo "fake-adb: FAKE_ADB_LOG is not set" >&2
     exit 1
 fi
-printf '%s\n' "$*" >> "$log"
+# Record the invocation together with the serial adb would have used, so the safety test can
+# prove the walkthroughs pin the target instead of relying on the first connected device.
+printf '%s|%s\n' "${ANDROID_SERIAL:-unset}" "$*" >> "$log"
 
 EMULATOR="${FAKE_EMULATOR:-0}"
 DEVICE_COUNT="${FAKE_DEVICE_COUNT:-1}"
