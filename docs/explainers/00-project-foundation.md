@@ -54,7 +54,7 @@ Since Android 12, device-to-device transfer during phone setup is no longer cont
 ### A few version choices
 
 - **AGP 9.5 compiles Kotlin itself.** The `kotlin-android` plugin is not applied.
-- **KSP 2.3.12.** 2.3.13 is flagged in the official notes as having a concurrency problem.
+- **KSP 2.3.15.** 2.3.14 fixed the concurrency regression that 2.3.13 introduced (upstream issue 3286), so the pin to 2.3.12 is gone.
 - **Navigation Compose, not Navigation 3.** Three tabs and a few detail screens do not need a hand-managed back stack.
 - **minSdk 30.** The reason is in the M1 explainer: the security-related key features are complete only from Android 11.
 
