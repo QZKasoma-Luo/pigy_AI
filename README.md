@@ -148,7 +148,7 @@ Requirements: JDK 17 or newer (CI uses 21) and the Android SDK with platform 37.
 
 That second command is the full gate: build, unit tests, lint and both permission checks. `./gradlew build` also runs the standard assemble/test/lint lifecycle; the permission checks are separate custom tasks, so use the longer command for the complete gate. CI runs the same gate on every push and pull request.
 
-On a local emulator, additionally:
+On a local emulator or a real device, additionally:
 
 ```bash
 ./gradlew connectedDebugAndroidTest
@@ -156,7 +156,21 @@ bash scripts/e2e-applock.sh
 bash scripts/e2e-settings.sh
 ```
 
-The two walkthrough scripts need a booted emulator with the screen-lock PIN set to `1234`; they reinstall the debug build and restore the PIN on exit. They are not part of CI.
+The two walkthrough scripts pick their target with `ANDROID_SERIAL`, so set it when more than one
+device is connected. On an emulator they need the screen-lock PIN `1234`: they set it when it is
+missing, type it into the system PIN pad and restore it on exit. On a real device they only run
+with `PIGY_E2E_REAL_DEVICE=1`: they never read or change the screen lock, they wait at every
+system verification prompt until you authenticate on the device (fingerprint or screen lock), and
+the two steps that remove the screen lock are skipped. Both modes reinstall the debug build,
+restore the screen and rotation settings they change, and are not part of CI.
+
+The safety behaviour of the two scripts is covered without a device:
+
+```bash
+bash scripts/tests/e2e-safety-test.sh
+```
+
+It runs both scripts against a fake adb and checks which commands they send.
 
 At the end of M1 the suite was 154 unit tests and 9 instrumented tests, and both walkthrough scripts passed on the emulator. The unit-test suite currently reports 154 tests with zero failures.
 

@@ -42,6 +42,11 @@ or key needs a line in that document in the same change.
 `./gradlew assembleDebug testDebugUnitTest lintDebug verifyDebugPermissions verifyReleasePermissions`
 must pass before anything is merged.
 
-Changes that touch the vault, the keys, the app lock or the settings screen also run, on a local
-emulator: `./gradlew connectedDebugAndroidTest`, then `bash scripts/e2e-applock.sh` and
-`bash scripts/e2e-settings.sh` (the emulator needs the screen lock PIN set to `1234`).
+Changes that touch the vault, the keys, the app lock or the settings screen also run
+`./gradlew connectedDebugAndroidTest`, then `bash scripts/e2e-applock.sh` and
+`bash scripts/e2e-settings.sh` on a local emulator or a real device. The emulator needs the screen
+lock PIN `1234`; the scripts type it and restore it. A real device only runs with
+`PIGY_E2E_REAL_DEVICE=1`: the scripts never read or change its screen lock, wait for a manual
+authentication at every system verification prompt, and skip the two steps that remove the screen
+lock. Set `ANDROID_SERIAL` when more than one device is connected.
+`bash scripts/tests/e2e-safety-test.sh` checks both scripts offline against a fake adb.
