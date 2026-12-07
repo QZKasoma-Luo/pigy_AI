@@ -411,6 +411,7 @@ scenario_e() {
         assert_log_has "$label" "locksettings get-disabled"
         assert_log_missing "$label" "locksettings set-pin"
         assert_log_missing "$label" "pm clear"
+        assert_log_missing "$label" "am start"
     done
 }
 

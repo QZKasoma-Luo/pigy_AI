@@ -58,12 +58,13 @@ step_environment() {
     if [ "$ok" = "1" ]; then
         adbw install -r -t "$APK" >/dev/null 2>&1 || { note "adb install failed"; ok=0; }
     fi
-    # Clearing the app data destroys it, so it only happens once every prerequisite passed.
+    # Clearing the app data destroys it, and there is nothing to test when a prerequisite
+    # failed, so the app is only cleared, reset and started once every check passed.
     if [ "$ok" = "1" ]; then
         adbw shell pm clear "$PKG" >/dev/null 2>&1
+        adbw logcat -c >/dev/null 2>&1
+        adbw shell am start -n "$ACTIVITY" >/dev/null 2>&1
     fi
-    adbw logcat -c >/dev/null 2>&1
-    adbw shell am start -n "$ACTIVITY" >/dev/null 2>&1
     [ "$ok" = "1" ]
 }
 
