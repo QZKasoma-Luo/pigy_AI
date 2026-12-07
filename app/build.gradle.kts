@@ -13,6 +13,8 @@ plugins {
 android {
     namespace = "io.github.qzkasomaluo.pigyai"
     compileSdk = 37
+    // Compose 1.13.1 (BOM 2026.12.00) requires compiling against API 37.1 or later.
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "io.github.qzkasomaluo.pigyai"

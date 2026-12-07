@@ -96,13 +96,13 @@ fun SettingsScreen(
         ) {
             SettingsSectionHeader(stringResource(R.string.settings_section_security))
             ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_auto_lock)) },
                 supportingContent = { Text(stringResource(R.string.settings_auto_lock_summary)) },
                 trailingContent = { Text(stringResource(uiState.autoLockTimeout.labelRes())) },
                 modifier = Modifier.clickable { showAutoLockDialog = true },
-            )
+            ) {
+                Text(stringResource(R.string.settings_auto_lock))
+            }
             ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_screenshot_protection)) },
                 supportingContent = {
                     Text(stringResource(R.string.settings_screenshot_protection_summary))
                 },
@@ -113,23 +113,28 @@ fun SettingsScreen(
                 modifier = Modifier.clickable {
                     onScreenshotProtectionChanged(!uiState.screenshotProtection)
                 },
-            )
+            ) {
+                Text(stringResource(R.string.settings_screenshot_protection))
+            }
             ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_lock_now)) },
                 modifier = Modifier.clickable(onClick = onLockNowClicked),
-            )
+            ) {
+                Text(stringResource(R.string.settings_lock_now))
+            }
             SettingsSectionHeader(stringResource(R.string.settings_section_about))
             ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_key_protection)) },
                 supportingContent = { Text(stringResource(R.string.settings_key_protection_summary)) },
                 trailingContent = {
                     Text(uiState.keyProtection?.let { stringResource(it.labelRes()) } ?: "")
                 },
-            )
+            ) {
+                Text(stringResource(R.string.settings_key_protection))
+            }
             ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_version)) },
                 trailingContent = { Text(uiState.versionName) },
-            )
+            ) {
+                Text(stringResource(R.string.settings_version))
+            }
         }
     }
 
